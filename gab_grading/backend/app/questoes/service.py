@@ -41,8 +41,14 @@ def buscar(db, usuario, simulado_id, questao_id):
 
 
 def criar(db, usuario, simulado_id, dados):
-    _simulado_do_usuario(db, usuario, simulado_id)
+    simulado = _simulado_do_usuario(db, usuario, simulado_id)
     numero = repository.proximo_numero(db, simulado_id)  # RN12
+    # RN-25: o componente escolhido na questao vale. Se nao veio, a questao
+    # herda o componente pela divisao de area do simulado; se o simulado nao
+    # sabe responder (sem divisao, ou a questao fora das faixas), recusa (422).
+    if dados.get("componente_curricular") is None:
+        componente = simulados_service.componente_da_questao(simulado, numero)
+        dados = {**dados, "componente_curricular": componente}
     return repository.criar(db, {**dados, "simulado_id": simulado_id, "numero_questao": numero})
 
 

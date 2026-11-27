@@ -5,9 +5,8 @@ nao abre conexao: quem fala HTTP e o controller, quem fala SQL e o
 repository.
 """
 from . import repository
-from .erros import SimuladoNaoEncontrado
 from .divisao_area import divisao_para
-
+from .erros import AreaNaoEncontrada, DivisaoInvalida, SimuladoNaoEncontrado
 
 
 def listar(db, usuario_id=None):
@@ -27,12 +26,32 @@ def buscar(db, simulado_id, usuario_id=None):
     return simulado
 
 
+def _conferir_divisao(tipo, dados):
+    # RN-25: a divisao de area e' opcional, mas se vier tem de fazer sentido.
+    # Os dois campos andam juntos: ou o simulado tem tipo e dados, ou nao tem
+    # nenhum dos dois.
+    if tipo is None and dados is None:
+        return
+    if tipo is None or dados is None:
+        raise DivisaoInvalida("Informe o tipo e os dados da divisao de area, ou nenhum dos dois")
+    # Quem sabe se os dados estao no formato do tipo e' o criar de cada
+    # divisao: se ela nao consegue nascer, o divisao_para recusa (422).
+    divisao_para(tipo, dados)
+
+
 def criar(db, dados):
+    _conferir_divisao(dados.get("tipo_divisao"), dados.get("dados_divisao"))
     return repository.criar(db, dados)
 
 
 def atualizar(db, simulado_id, mudancas, usuario_id=None):
     simulado = buscar(db, simulado_id, usuario_id)
+    # Na edicao pode vir so' um dos dois campos: confere como o simulado vai
+    # ficar, juntando o que mudou com o que ele ja' tinha.
+    _conferir_divisao(
+        mudancas.get("tipo_divisao", simulado.tipo_divisao),
+        mudancas.get("dados_divisao", simulado.dados_divisao),
+    )
     return repository.atualizar(db, simulado, mudancas)
 
 
@@ -41,11 +60,20 @@ def desativar(db, simulado_id, usuario_id=None):
     simulado = buscar(db, simulado_id, usuario_id)
     repository.desativar(db, simulado)
 
-def area_da_questao(tipo_divisao, dados_divisao, numero_questao):
-    """Pergunta a estrategia certa qual é a area de uma questao?
+def componente_da_questao(simulado, numero_questao):
+    """O componente curricular da questao de numero dado, pela divisao do simulado.
 
-    tipo_divisao: "faixa" ou "lista_explicita"
-    dados_divisao: as faixas (lista de tuplas) ou o mapa (dict), conforme o tipo
+    E' aqui que o Strategy e' chamado: este service nao sabe se a divisao e'
+    por faixa, por lista ou unica. Ele pede a divisao montada (divisao_para,
+    o Factory Method) e faz a pergunta.
     """
-    divisao = divisao_para(tipo_divisao, dados_divisao)
-    return divisao.area_da_questao(numero_questao)
+    if simulado.tipo_divisao is None:
+        raise AreaNaoEncontrada(
+            f"O simulado {simulado.id} nao tem divisao de area: "
+            f"informe o componente curricular da questao {numero_questao}"
+        )
+    divisao = divisao_para(simulado.tipo_divisao, simulado.dados_divisao)
+    try:
+        return divisao.area_da_questao(numero_questao)
+    except AreaNaoEncontrada as erro:
+        raise AreaNaoEncontrada(f"{erro}: informe o componente curricular dela") from None
