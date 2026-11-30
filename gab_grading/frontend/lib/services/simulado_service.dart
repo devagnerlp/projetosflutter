@@ -25,10 +25,11 @@ class SimuladoService {
   final SimuladoRepository repositorio;
   final SessaoService sessao;
 
-  Future<List<Simulado>> listar() async {
+  // A lista inteira, ou só os simulados com a busca na identificação ('' = todos).
+  Future<List<Simulado>> listar({String busca = ''}) async {
     try {
       // O guarda só abre a tela de simulados com sessão: o token nunca é null aqui.
-      return await repositorio.listar(sessao.token!);
+      return await repositorio.listar(sessao.token!, busca: busca);
     } on RecusaDaApi catch (e) {
       throw ErroDeSimulados(e.mensagem);
     } on Exception {
