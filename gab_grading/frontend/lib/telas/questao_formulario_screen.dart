@@ -5,6 +5,7 @@ import '../models/catalogo.dart';
 import '../models/questao.dart';
 import '../services/questao_service.dart';
 import '../services/traducao.dart';
+import '../widgets/aviso.dart';
 
 // Uma tela só para cadastrar e para editar uma questão. A alternativa certa e o
 // componente curricular são escolhas de uma lista fechada (RN-10); o conteúdo é
@@ -63,13 +64,20 @@ class _QuestaoFormularioScreenState extends State<QuestaoFormularioScreen> {
         await servico.atualizar(widget.simuladoId, widget.questao!.id, alternativa!, componente!, conteudo.text);
       }
     } on ErroDeApi catch (e) {
+      // A tela pode ter fechado durante o await: sem ela, não há onde mostrar.
+      if (!mounted) return;
+      // A frase da API fica no formulário; o aviso diz que não deu.
       setState(() {
         salvando = false;
         erro = '$e';
       });
+      avisar(context, 'Não deu para salvar', erro: true);
       return;
     }
     if (!mounted) return;
+    // Deu certo: o aviso verde, e o formulário fecha com true. O aviso
+    // continua na tela de quem o abriu.
+    avisar(context, 'Questão salva');
     Navigator.pop(context, true);
   }
 

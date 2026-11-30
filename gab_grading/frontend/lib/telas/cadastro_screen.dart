@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 
 import '../routes.dart';
 import '../services/sessao_service.dart';
+import '../widgets/aviso.dart';
 
 // A tela de cadastro, pelo mesmo caminho da de login: recebe o clique, pede
 // ao service e mostra a resposta. O erro que a API mandou aparece em vermelho.
@@ -39,6 +40,7 @@ class _CadastroScreenState extends State<CadastroScreen> {
       return;
     }
     if (!mounted) return;
+    avisar(context, 'Conta criada. Bem-vindo!');
     Navigator.pushNamedAndRemoveUntil(
       context,
       AppRoutes.inicio,

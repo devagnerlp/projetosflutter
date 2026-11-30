@@ -9,6 +9,7 @@ import '../services/correcao_service.dart';
 import '../services/questao_service.dart';
 import '../services/traducao.dart';
 import '../widgets/estados_da_tela.dart';
+import '../widgets/aviso.dart';
 
 typedef GabaritoDoAluno = ({List<Questao> questoes, Map<int, String> marcadas});
 
@@ -71,16 +72,19 @@ class _RespostasScreenState extends State<RespostasScreen> {
     try {
       await context.read<CorrecaoService>().lancar(widget.simuladoId, widget.aluno.id, escolhas!);
     } on ErroDeApi catch (e) {
+      if (!mounted) return;
       setState(() {
         salvando = false;
         erro = '$e';
       });
+      avisar(context, 'Não deu para salvar as respostas', erro: true);
       return;
     }
     if (!mounted) return;
     setState(() {
       salvando = false;
     });
+    avisar(context, 'Respostas salvas');
     await Navigator.pushNamed(
       context,
       AppRoutes.resultado,

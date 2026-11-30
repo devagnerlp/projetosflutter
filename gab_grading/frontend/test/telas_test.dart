@@ -542,6 +542,8 @@ void main() {
     expect(find.byType(ListTile), findsNWidgets(3));
     expect(find.text('Simulado Novo'), findsOneWidget);
     expect(find.text('15/12/2025'), findsOneWidget);
+    // o aviso verde, já em cima da lista
+    expect(find.text('Simulado salvo'), findsOneWidget);
     // o dono nao vai no corpo: a API o tira do token (RN-05)
     expect(ultimoCorpo, {'identificacao': 'Simulado Novo', 'data_aplicacao': '2025-12-15', 'primeira_questao': 1});
   });
@@ -705,6 +707,8 @@ void main() {
 
     expect(find.text('identificacao: String should have at least 3 characters'), findsOneWidget);
     expect(find.byType(FormularioScreen), findsOneWidget);
+    // o aviso vermelho: a frase da API fica no formulário, e a faixa diz que não deu
+    expect(find.text('Não deu para salvar'), findsOneWidget);
     expect(find.widgetWithText(ElevatedButton, 'Salvar'), findsOneWidget);
   });
 
@@ -757,6 +761,7 @@ void main() {
     expect(find.byType(SimuladosScreen), findsOneWidget);
     expect(find.text('Simulado de Matemática'), findsNothing);
     expect(find.byType(ListTile), findsNWidgets(1));
+    expect(find.text('Simulado excluído'), findsOneWidget);
   });
 
   testWidgets('sem quem o abriu (o F5 no formulário), a tela mostra a lista', (tester) async {

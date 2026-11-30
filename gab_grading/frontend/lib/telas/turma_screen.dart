@@ -8,6 +8,7 @@ import '../services/traducao.dart';
 import '../services/turma_service.dart';
 import '../widgets/confirmar_exclusao.dart';
 import '../widgets/estados_da_tela.dart';
+import '../widgets/aviso.dart';
 
 // O detalhe de uma turma, com os alunos dela. Chega só o id, e a tela pede a
 // turma e os alunos à API. Editar ou excluir a turma fecha a tela com true (a
@@ -56,12 +57,16 @@ class _TurmaScreenState extends State<TurmaScreen> {
     try {
       await context.read<TurmaService>().excluir(turma.id);
     } on ErroDeApi catch (e) {
+      if (!mounted) return;
+      // A frase da API fica na tela; o aviso diz que não deu.
       setState(() {
         erro = '$e';
       });
+      avisar(context, 'Não deu para excluir', erro: true);
       return;
     }
     if (!mounted) return;
+    avisar(context, 'Turma excluída');
     Navigator.pop(context, true);
   }
 

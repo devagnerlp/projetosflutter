@@ -5,6 +5,7 @@ import '../models/turma.dart';
 import '../services/traducao.dart';
 import '../services/turma_service.dart';
 import 'turmas_screen.dart';
+import '../widgets/aviso.dart';
 
 // Uma tela só para cadastrar e para editar uma turma: um campo, o nome.
 class TurmaFormularioScreen extends StatefulWidget {
@@ -45,13 +46,20 @@ class _TurmaFormularioScreenState extends State<TurmaFormularioScreen> {
         await servico.atualizar(widget.turma!.id, nome.text.trim());
       }
     } on ErroDeApi catch (e) {
+      // A tela pode ter fechado durante o await: sem ela, não há onde mostrar.
+      if (!mounted) return;
+      // A frase da API fica no formulário; o aviso diz que não deu.
       setState(() {
         salvando = false;
         erro = '$e';
       });
+      avisar(context, 'Não deu para salvar', erro: true);
       return;
     }
     if (!mounted) return;
+    // Deu certo: o aviso verde, e o formulário fecha com true. O aviso
+    // continua na tela de quem o abriu.
+    avisar(context, 'Turma salva');
     Navigator.pop(context, true);
   }
 

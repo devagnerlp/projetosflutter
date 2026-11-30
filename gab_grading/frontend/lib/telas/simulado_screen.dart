@@ -5,6 +5,7 @@ import '../models/simulado.dart';
 import '../routes.dart';
 import '../services/simulado_service.dart';
 import 'simulados_screen.dart';
+import '../widgets/aviso.dart';
 
 // O detalhe de um simulado. Chega só o id, e a tela pede o simulado à API: o
 // dado é o de agora, e não o de quando a lista carregou. Daqui, o simulado se
@@ -82,12 +83,16 @@ class _SimuladoScreenState extends State<SimuladoScreen> {
     try {
       await context.read<SimuladoService>().excluir(simulado.id);
     } on ErroDeSimulados catch (e) {
+      if (!mounted) return;
+      // A frase da API fica na tela; o aviso diz que não deu.
       setState(() {
         erro = '$e';
       });
+      avisar(context, 'Não deu para excluir', erro: true);
       return;
     }
     if (!mounted) return;
+    avisar(context, 'Simulado excluído');
     Navigator.pop(context, true);
   }
 
