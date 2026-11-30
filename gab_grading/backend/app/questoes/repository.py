@@ -21,16 +21,14 @@ def buscar(db: Session, questao_id: int):
     return db.query(Questao).filter(Questao.id == questao_id).first()
 
 
-def proximo_numero(db: Session, simulado_id: int) -> int:
-    # RN12: o número nasce da sequência dentro do simulado, nunca do usuário.
-    # Pega o maior numero_questao já usado neste simulado e soma 1; se ainda
-    # não há nenhuma questão, comeca em 1.
-    maior = (
+def maior_numero(db: Session, simulado_id: int) -> int | None:
+    # O maior numero_questao ja' usado neste simulado, ou None se ele ainda
+    # nao tem questao nenhuma. Quem decide o proximo numero e' o service (RN-12).
+    return (
         db.query(func.max(Questao.numero_questao))
         .filter(Questao.simulado_id == simulado_id)
         .scalar()
     )
-    return (maior or 0) + 1
 
 
 def criar(db: Session, dados: dict):

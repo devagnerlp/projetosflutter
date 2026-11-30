@@ -17,6 +17,9 @@ class Simulado(Base): # faz elo com Base do SQLAlchemy, que sabe quais tabelas e
         ForeignKey("usuarios.id", name="fk_simulados_usuario")
     )
     ativo = Column(Boolean, nullable=False, default=True)
+    # O numero da primeira questao, como no caderno de prova (RN-12): o ENEM
+    # Dia 2 comeca na 91. As questoes seguintes vem em sequencia a partir dele.
+    primeira_questao = Column(Integer, nullable=False, default=1, server_default="1")
 
     # Como as questoes deste simulado se dividem em areas (o Strategy de
     # divisao_area.py). As duas podem ficar vazias: simulado sem divisao

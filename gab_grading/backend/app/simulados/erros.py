@@ -4,6 +4,10 @@ class ErroDeSimulado(Exception):
 class SimuladoNaoEncontrado(ErroDeSimulado):
     """Pediram um simulado que nao existe, ou que esta inativo."""
 
+class PrimeiraQuestaoTravada(ErroDeSimulado):
+    """Tentaram mudar o numero da primeira questao de um simulado que ja' tem
+    questoes: os numeros delas ficariam desencontrados (409)."""
+
 
 class ErroDeDivisao(Exception):
     """Qualquer recusa sobre a divisao de area de um simulado.

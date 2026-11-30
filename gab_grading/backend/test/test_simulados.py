@@ -1,9 +1,11 @@
 from datetime import date
 
 import pytest
+from pydantic import ValidationError
 
 from app.simulados import repository, service
-from app.simulados.erros import ErroDeDivisao, SimuladoNaoEncontrado
+from app.questoes import service as questoes_service
+from app.simulados.erros import ErroDeDivisao, PrimeiraQuestaoTravada, SimuladoNaoEncontrado
 from app.simulados.schemas import SimuladoCriar
 from app.usuarios import service as usuarios_service
 
@@ -135,3 +137,38 @@ def test_editar_com_os_dois_nulos_tira_a_divisao(db):
     editado = service.atualizar(db, simulado.id, {"tipo_divisao": None, "dados_divisao": None}, ana.id)
 
     assert editado.tipo_divisao is None and editado.dados_divisao is None
+
+
+# --- RN-12: o numero da primeira questao ------------------------------------
+
+@pytest.mark.parametrize("primeira, aceita", [(1, True), (0, False)])
+def test_a_primeira_questao_comeca_em_1_ou_mais(primeira, aceita):
+    dados = {"identificacao": "ENEM", "data_aplicacao": "2026-11-15", "primeira_questao": primeira}
+    if aceita:
+        assert SimuladoCriar(**dados).primeira_questao == primeira
+    else:
+        with pytest.raises(ValidationError):
+            SimuladoCriar(**dados)
+
+
+def test_sem_questoes_a_primeira_questao_pode_mudar(db):
+    ana = criar_usuario(db, "ana@x.com")
+    simulado = criar_simulado(db, ana)
+
+    editado = service.atualizar(db, simulado.id, {"primeira_questao": 91}, ana.id)
+
+    assert editado.primeira_questao == 91
+
+
+def test_com_questoes_a_primeira_questao_nao_muda_mais(db):
+    ana = criar_usuario(db, "ana@x.com")
+    simulado = criar_simulado(db, ana)
+    questoes_service.criar(
+        db, ana, simulado.id,
+        {"alternativa_correta": "A", "componente_curricular": "MATEMÁTICA", "conteudo": None},
+    )
+
+    with pytest.raises(PrimeiraQuestaoTravada):
+        service.atualizar(db, simulado.id, {"primeira_questao": 91}, ana.id)
+    # mandar o mesmo numero de antes nao e' mudanca: passa
+    service.atualizar(db, simulado.id, {"primeira_questao": 1}, ana.id)

@@ -166,3 +166,35 @@ def test_simulado_sem_divisao_exige_o_componente(db):
 
     with pytest.raises(AreaNaoEncontrada):
         service.criar(db, ana, simulado.id, sem_componente())
+
+
+# --- RN-12: a numeracao comeca no numero da primeira questao do simulado ----
+
+def test_a_numeracao_comeca_na_primeira_questao_do_simulado(db):
+    ana = criar_usuario(db, "ana@x.com")
+    # o ENEM Dia 2 comeca na questao 91
+    simulado = simulados_service.criar(db, {
+        "identificacao": "ENEM Dia 2", "data_aplicacao": date(2026, 11, 15),
+        "usuario_id": ana.id, "primeira_questao": 91,
+    })
+
+    q1 = service.criar(db, ana, simulado.id, dados_da_questao())
+    q2 = service.criar(db, ana, simulado.id, dados_da_questao())
+
+    assert [q1.numero_questao, q2.numero_questao] == [91, 92]
+
+
+def test_a_faixa_usa_os_numeros_do_caderno_de_prova(db):
+    ana = criar_usuario(db, "ana@x.com")
+    # Matematica de 136 a 180, num simulado que comeca na 136
+    simulado = simulados_service.criar(db, {
+        "identificacao": "ENEM Dia 2", "data_aplicacao": date(2026, 11, 15),
+        "usuario_id": ana.id, "primeira_questao": 136,
+        "tipo_divisao": "faixa",
+        "dados_divisao": {"faixas": [{"componente": "MATEMÁTICA", "inicio": 136, "fim": 180}]},
+    })
+
+    questao = service.criar(db, ana, simulado.id, sem_componente())
+
+    assert questao.numero_questao == 136
+    assert questao.componente_curricular == Disciplina.MATEMATICA

@@ -6,7 +6,7 @@ repository.
 """
 from . import repository
 from .divisao_area import divisao_para
-from .erros import AreaNaoEncontrada, DivisaoInvalida, SimuladoNaoEncontrado
+from .erros import AreaNaoEncontrada, DivisaoInvalida, PrimeiraQuestaoTravada, SimuladoNaoEncontrado
 
 
 def listar(db, usuario_id=None):
@@ -46,6 +46,13 @@ def criar(db, dados):
 
 def atualizar(db, simulado_id, mudancas, usuario_id=None):
     simulado = buscar(db, simulado_id, usuario_id)
+    # RN-12: o numero da primeira questao so' muda enquanto o simulado nao tem
+    # questoes; depois, os numeros ja' dados ficariam desencontrados.
+    nova_primeira = mudancas.get("primeira_questao")
+    if nova_primeira is not None and nova_primeira != simulado.primeira_questao and simulado.questoes:
+        raise PrimeiraQuestaoTravada(
+            "O simulado ja' tem questoes: o numero da primeira questao nao muda mais"
+        )
     # Na edicao pode vir so' um dos dois campos: confere como o simulado vai
     # ficar, juntando o que mudou com o que ele ja' tinha.
     _conferir_divisao(
