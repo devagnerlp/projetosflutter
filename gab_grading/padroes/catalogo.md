@@ -19,6 +19,7 @@ Uma regra que muda de caso para caso vira uma escada de if que cresce a cada cas
 Nas estratégias de correção, cálculo de notas, filtros ou ordenações 
 
 - **✅ Já usei? Onde:**  
+Sim. Em `backend/app/simulados/divisao_area.py`: a divisão de área do simulado. São três jeitos de dizer a que componente curricular uma questão pertence — `DivisaoPorFaixa` (questões em sequência, como Matemática de 136 a 180), `DivisaoPorListaExplicita` (questão a questão) e `DivisaoUnica` (o simulado inteiro numa área) — e todos respondem à mesma pergunta, `area_da_questao(numero)`. Quem pergunta é `simulados/service.componente_da_questao`, chamado pelo `questoes/service.criar` quando a questão nova chega sem componente (RN-25): o service não sabe qual das três está respondendo. O único lugar que sabe quais tipos existem é o dicionário `DIVISOES`.
 
 -----------------------------------------------------------------
 
@@ -74,6 +75,26 @@ Na camada service.py, coordenando validações, autenticação, controle de poss
 
 - **✅ Já usei? Onde:**  
 Sim. Em `backend/app/respostas/fachada.py`, a classe `CorrecaoFacade`. Lançar ou corrigir o gabarito de um aluno mexe em quatro peças, nesta ordem: o service das questões (confere o simulado e traz o gabarito), o service dos alunos (confere o aluno), o service das respostas (grava ou lista o que o aluno marcou) e a conta da nota (`correcao.py`). A fachada recebe as quatro no `__init__`, guarda a sequência e não decide nada: a regra do gabarito (RN-23) fica no service das respostas, e quem fala com o banco continua sendo o repository. As rotas de `respostas/controller.py` recebem a fachada pronta pelo `Depends(obter_correcao)` e fazem uma chamada só.
+
+
+-----------------------------------------------------------------
+
+## 🧩 Padrão 5
+
+- **🏷️ Padrão:** 
+Factory Method 
+
+- **👨‍👩‍👧‍👦 Família:** 
+Criacional 
+
+- **🛠️ Que problema resolve:** 
+Quando criar o objeto certo é a parte difícil: cada classe precisa de dados diferentes para nascer, e quem escolhe a classe não deveria saber montar cada uma. 
+
+- **📍 Onde caberia no meu projeto:** 
+Na criação das divisões de área, que nascem dos dados guardados no simulado. 
+
+- **✅ Já usei? Onde:**  
+Sim. Em `backend/app/simulados/divisao_area.py`: cada divisão tem um `@classmethod criar(cls, dados)` que lê o seu próprio formato do JSON guardado no simulado (as faixas, o mapa ou o componente) e devolve o objeto pronto, já com o componente convertido para o enum `Disciplina`. A lista explícita, por exemplo, converte a chave `"3"` (texto, como todo JSON) no número 3. A função `divisao_para(tipo, dados)` só escolhe a classe no dicionário e pede `classe.criar(dados)`: não conhece nenhuma chave de nenhum formato.
 
 
 -------------------------------------- **PADRÕES APLICADOS** --------------------------------------

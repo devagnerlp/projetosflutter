@@ -189,6 +189,24 @@ O que ficou mais complicado foi a construção dos objetos. No exemplo da biblio
 
 Como no padrão Strategy teve uma aproximação com o Factory Method, é possível fazer a transformação completa  tirando do divisao_para a responsabilidade de escolher e montar diretamente as estratégias e criar uma fábrica específica para isso. Essa fábrica receberia os dados do simulado (o tipo de divisão, as faixas ou o mapa) e teria um método que construiria a estratégia correspondente, devolvendo um objeto pronto para uso. Assim, o código que usa a divisão não precisaria conhecer as classes concretas nem saber quais dados cada uma exige: apenas pediria à fábrica a estratégia adequada. Dessa forma, O Strategy continuaria definindo as diferentes formas de dividir a área, enquanto o Factory Method centralizaria a criação dos objetos e poderia ser estendido para novos tipos de divisão sem espalhar essa lógica pelo sistema.
 
+**Revisto no fechamento do projeto (Strategy):**
+
+**Antes:** o Strategy existia, mas estava solto: `area_da_questao`, no service dos simulados, não era chamada por ninguém além dos testes, e as áreas eram texto livre ("Matemática"), diferente do componente das questões.
+
+**Depois:** o simulado guarda a sua divisão de área (`tipo_divisao` e `dados_divisao`), e a questão nova que chega sem componente o herda pela divisão (RN-25). O `questoes/service.criar` pergunta ao `simulados/service.componente_da_questao`, que pergunta à divisão — e nenhum dos dois sabe se ela é por faixa, por lista ou única. As áreas viraram o enum `Disciplina`, o mesmo das questões.
+
+**Por que valeu:** num ENEM, as 45 questões de Matemática nascem com o componente certo, sem escolher 45 vezes. Decidi que a faixa pode ser parcial: o bloco embaralhado de Ciências da Natureza (Química, Física e Biologia misturadas) fica fora das faixas, e o componente dessas questões é escolhido na própria questão — ali não há regra a seguir. Se um dia esse bloco também precisar ir para o simulado, entra um tipo novo de divisão sem abrir o service, que é para isso que o padrão serve.
+
+**A prova:** os testes antigos do Strategy (`test_back.py`, os de `area_da_questao`) passaram sem mudar nenhuma linha; os novos provam a herança e o limite da faixa (a última questão herda, a seguinte é recusada). Trocando o `<=` por `<` no fim da faixa, 7 testes ficam vermelhos.
+
+**Revisto no fechamento do projeto (Factory Method):**
+
+**Antes:** o `divisao_para` escolhia a classe e também montava o objeto, com dados escritos à mão em Python (listas de tuplas, dicionários com chave número).
+
+**Depois:** a divisão vem do banco em JSON, e cada classe ganhou o seu `@classmethod criar(cls, dados)`, que lê só o seu formato. O `divisao_para` só escolhe: `DIVISOES[tipo].criar(dados)`. Um formato errado (chave faltando, componente que não existe, faixa que termina antes de começar) vira uma recusa clara (422), e não um erro 500.
+
+**Por que valeu:** cada divisão precisa de dados diferentes para nascer, e cada uma tem uma conversão própria — a lista explícita precisa transformar a chave `"3"` do JSON no número 3, e só ela sabe disso. Tirando o `int(...)` dessa conversão, o teste dela fica vermelho.
+
 🖊️ *Diário de decisões — Encontro 9 (Facade)*
 
 O padrão de projeto vai ser atualizado assim que a parte de resposta do aluno for implementada em que a operação corrigir(aluno_id, simulado_id) encapsula toda a complexidade de buscar dados em múltiplas tabelas e fazer comparações, expondo uma interface simples ao Controller.
