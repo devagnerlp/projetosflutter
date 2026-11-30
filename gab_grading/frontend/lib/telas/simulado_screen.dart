@@ -142,6 +142,16 @@ class _SimuladoScreenState extends State<SimuladoScreen> {
                 subtitle: Text(simulado.dataFormatada),
               ),
               ListTile(
+                leading: const Icon(Icons.format_list_numbered),
+                title: const Text('Primeira questão'),
+                subtitle: Text('${simulado.primeiraQuestao}'),
+              ),
+              ListTile(
+                leading: const Icon(Icons.view_agenda_outlined),
+                title: const Text('Divisão de área'),
+                subtitle: Text(simulado.divisaoDescrita),
+              ),
+              ListTile(
                 leading: Icon(simulado.ativo ? Icons.check_circle : Icons.block),
                 title: const Text('Situação'),
                 subtitle: Text(simulado.ativo ? 'Ativo' : 'Inativo'),

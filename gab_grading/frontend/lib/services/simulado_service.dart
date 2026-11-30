@@ -52,9 +52,24 @@ class SimuladoService {
 
   // Criar, editar e excluir: o mesmo molde do listar. O token vem da sessão,
   // e a recusa da API (422, 404) vira a frase que a tela mostra.
-  Future<Simulado> criar(String identificacao, DateTime data) async {
+  // A divisão de área é opcional, e passa adiante como veio: quem confere se
+  // ela faz sentido é a API (422, com a frase).
+  Future<Simulado> criar(
+    String identificacao,
+    DateTime data, {
+    int primeiraQuestao = 1,
+    String? tipoDivisao,
+    Map<String, dynamic>? dadosDivisao,
+  }) async {
     try {
-      return await repositorio.criar(sessao.token!, identificacao, data);
+      return await repositorio.criar(
+        sessao.token!,
+        identificacao,
+        data,
+        primeiraQuestao: primeiraQuestao,
+        tipoDivisao: tipoDivisao,
+        dadosDivisao: dadosDivisao,
+      );
     } on RecusaDaApi catch (e) {
       throw ErroDeSimulados(e.mensagem);
     } on Exception {
@@ -62,9 +77,24 @@ class SimuladoService {
     }
   }
 
-  Future<Simulado> atualizar(int id, String identificacao, DateTime data) async {
+  Future<Simulado> atualizar(
+    int id,
+    String identificacao,
+    DateTime data, {
+    int primeiraQuestao = 1,
+    String? tipoDivisao,
+    Map<String, dynamic>? dadosDivisao,
+  }) async {
     try {
-      return await repositorio.atualizar(sessao.token!, id, identificacao, data);
+      return await repositorio.atualizar(
+        sessao.token!,
+        id,
+        identificacao,
+        data,
+        primeiraQuestao: primeiraQuestao,
+        tipoDivisao: tipoDivisao,
+        dadosDivisao: dadosDivisao,
+      );
     } on RecusaDaApi catch (e) {
       throw ErroDeSimulados(e.mensagem);
     } on Exception {

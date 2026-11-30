@@ -17,11 +17,12 @@ class QuestaoRepository {
   }
 
   // O número da questão não vai: quem o atribui é a API, em sequência (RN-12).
+  // O componente null vai como null: a API o herda da divisão do simulado.
   Future<Questao> criar(
     String token,
     int simuladoId,
     String alternativa,
-    String componente,
+    String? componente,
     String? conteudo,
   ) async {
     final item = await api.pedir(
