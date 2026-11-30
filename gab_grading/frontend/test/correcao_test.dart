@@ -107,7 +107,13 @@ class ApiDeMentira {
         if (partes.first == 'simulados' && partes.length >= 3 && partes[2] == 'questoes') {
           if (partes.length == 3 && metodo == 'GET') return _json(questoes);
           if (partes.length == 3 && metodo == 'POST') {
-            final nova = _questao(proximaQuestao, corpo!['alternativa_correta'], corpo['componente_curricular']);
+            // Sem componente, a API de verdade herda pela divisão do simulado
+            // (RN-25); a de mentira faz de conta que o simulado é todo de Matemática.
+            final nova = _questao(
+              proximaQuestao,
+              corpo!['alternativa_correta'],
+              corpo['componente_curricular'] ?? 'MATEMÁTICA',
+            );
             nova['id'] = proximaQuestao;
             nova['numero_questao'] = proximaQuestao++;
             nova['conteudo'] = corpo['conteudo'];
@@ -254,6 +260,10 @@ Future<void> abrirAsTurmas(WidgetTester tester, ApiDeMentira api) async {
 }
 
 Future<void> tocar(WidgetTester tester, String texto) async {
+  // Rola a tela até o texto, se ele estiver abaixo da parte visível (como a
+  // pessoa faria), e só então toca nele.
+  await tester.ensureVisible(find.text(texto));
+  await tester.pumpAndSettle();
   await tester.tap(find.text(texto));
   await tester.pumpAndSettle();
 }
@@ -317,6 +327,21 @@ void main() {
     expect(find.text('Gabarito: E'), findsOneWidget);
     // o número não vai no corpo (RN-12), nem o conteúdo em branco como texto
     expect(api.ultimoCorpo, {'alternativa_correta': 'E', 'componente_curricular': 'MATEMÁTICA', 'conteudo': null});
+  });
+
+  testWidgets('a questão nova com "Herdar" sai sem o componente, e a API decide', (tester) async {
+    final api = ApiDeMentira();
+    await abrirODetalheDoSimulado(tester, api);
+    await tocar(tester, 'Questões e gabarito');
+
+    await tester.tap(find.byIcon(Icons.add));
+    await tester.pumpAndSettle();
+    await escolher(tester, 'Componente curricular', 'Herdar da divisão do simulado');
+    await escolher(tester, 'Alternativa certa', 'B');
+    await tocarNoBotao(tester, 'Salvar');
+
+    expect(find.byType(QuestoesScreen), findsOneWidget);
+    expect(api.ultimoCorpo, {'alternativa_correta': 'B', 'componente_curricular': null, 'conteudo': null});
   });
 
   testWidgets('a questão sem as duas escolhas é recusada no app, com as frases', (tester) async {

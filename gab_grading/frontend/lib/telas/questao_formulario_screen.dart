@@ -21,6 +21,11 @@ class QuestaoFormularioScreen extends StatefulWidget {
   State<QuestaoFormularioScreen> createState() => _QuestaoFormularioScreenState();
 }
 
+// O valor da opção "Herdar" no campo do componente. Não é um componente: é o
+// pedido para a API herdar o componente pela divisão do simulado (RN-25). É
+// diferente de null, que quer dizer "ainda não escolhi" e é barrado.
+const _herdar = '';
+
 class _QuestaoFormularioScreenState extends State<QuestaoFormularioScreen> {
   final chave = GlobalKey<FormState>();
   final conteudo = TextEditingController();
@@ -51,7 +56,9 @@ class _QuestaoFormularioScreenState extends State<QuestaoFormularioScreen> {
     final servico = context.read<QuestaoService>();
     try {
       if (widget.questao == null) {
-        await servico.criar(widget.simuladoId, alternativa!, componente!, conteudo.text);
+        // "Herdar" vai como null: a API decide o componente pela divisão.
+        final escolhido = componente == _herdar ? null : componente;
+        await servico.criar(widget.simuladoId, alternativa!, escolhido, conteudo.text);
       } else {
         await servico.atualizar(widget.simuladoId, widget.questao!.id, alternativa!, componente!, conteudo.text);
       }
@@ -95,6 +102,9 @@ class _QuestaoFormularioScreenState extends State<QuestaoFormularioScreen> {
                       border: OutlineInputBorder(),
                     ),
                     items: [
+                      // Só na questão nova: na edição, o componente já existe.
+                      if (!editando)
+                        const DropdownMenuItem(value: _herdar, child: Text('Herdar da divisão do simulado')),
                       for (final nome in disciplinas) DropdownMenuItem(value: nome, child: Text(nome)),
                     ],
                     onChanged: (valor) => componente = valor,

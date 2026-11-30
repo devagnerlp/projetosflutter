@@ -6,7 +6,7 @@ from app.questoes import service
 from app.questoes.erros import QuestaoNaoEncontrada
 from app.questoes.models import AlternativaCorreta, Disciplina
 from app.simulados import service as simulados_service
-from app.simulados.erros import SimuladoNaoEncontrado
+from app.simulados.erros import AreaNaoEncontrada, SimuladoNaoEncontrado
 from app.usuarios import service as usuarios_service
 
 
@@ -110,3 +110,91 @@ def test_atualizar_muda_a_alternativa_e_mantem_o_numero(db):
 
     assert atualizada.alternativa_correta == AlternativaCorreta.C
     assert atualizada.numero_questao == 1
+
+# --- RN-25: a questao herda o componente pela divisao do simulado -----------
+
+def simulado_com_faixa(db, dono):
+    # Matematica nas questoes 1 e 2; a 3 fica fora de qualquer faixa, como o
+    # bloco embaralhado de Ciencias da Natureza no ENEM.
+    return simulados_service.criar(db, {
+        "identificacao": "ENEM", "data_aplicacao": date(2026, 11, 8), "usuario_id": dono.id,
+        "tipo_divisao": "faixa",
+        "dados_divisao": {"faixas": [{"componente": "MATEMÁTICA", "inicio": 1, "fim": 2}]},
+    })
+
+
+def sem_componente():
+    return {"alternativa_correta": AlternativaCorreta.A, "componente_curricular": None, "conteudo": None}
+
+
+def test_questao_sem_componente_herda_o_da_faixa(db):
+    ana = criar_usuario(db, "ana@x.com")
+    simulado = simulado_com_faixa(db, ana)
+
+    q1 = service.criar(db, ana, simulado.id, sem_componente())
+    q2 = service.criar(db, ana, simulado.id, sem_componente())
+
+    assert [q1.componente_curricular, q2.componente_curricular] == [Disciplina.MATEMATICA] * 2
+
+
+def test_componente_escolhido_na_questao_vale_mais_que_a_divisao(db):
+    ana = criar_usuario(db, "ana@x.com")
+    simulado = simulado_com_faixa(db, ana)
+
+    questao = service.criar(db, ana, simulado.id, {**sem_componente(), "componente_curricular": Disciplina.FISICA})
+
+    assert questao.componente_curricular == Disciplina.FISICA
+
+
+def test_questao_fora_das_faixas_sem_componente_e_recusada(db):
+    ana = criar_usuario(db, "ana@x.com")
+    simulado = simulado_com_faixa(db, ana)
+    service.criar(db, ana, simulado.id, sem_componente())   # 1
+    service.criar(db, ana, simulado.id, sem_componente())   # 2, a ultima da faixa
+
+    # a 3 esta' logo depois do fim da faixa: o limite
+    with pytest.raises(AreaNaoEncontrada):
+        service.criar(db, ana, simulado.id, sem_componente())
+    # com o componente escolhido, a mesma questao entra
+    terceira = service.criar(db, ana, simulado.id, {**sem_componente(), "componente_curricular": Disciplina.QUIMICA})
+    assert terceira.numero_questao == 3
+
+
+def test_simulado_sem_divisao_exige_o_componente(db):
+    ana = criar_usuario(db, "ana@x.com")
+    simulado = criar_simulado(db, ana)
+
+    with pytest.raises(AreaNaoEncontrada):
+        service.criar(db, ana, simulado.id, sem_componente())
+
+
+# --- RN-12: a numeracao comeca no numero da primeira questao do simulado ----
+
+def test_a_numeracao_comeca_na_primeira_questao_do_simulado(db):
+    ana = criar_usuario(db, "ana@x.com")
+    # o ENEM Dia 2 comeca na questao 91
+    simulado = simulados_service.criar(db, {
+        "identificacao": "ENEM Dia 2", "data_aplicacao": date(2026, 11, 15),
+        "usuario_id": ana.id, "primeira_questao": 91,
+    })
+
+    q1 = service.criar(db, ana, simulado.id, dados_da_questao())
+    q2 = service.criar(db, ana, simulado.id, dados_da_questao())
+
+    assert [q1.numero_questao, q2.numero_questao] == [91, 92]
+
+
+def test_a_faixa_usa_os_numeros_do_caderno_de_prova(db):
+    ana = criar_usuario(db, "ana@x.com")
+    # Matematica de 136 a 180, num simulado que comeca na 136
+    simulado = simulados_service.criar(db, {
+        "identificacao": "ENEM Dia 2", "data_aplicacao": date(2026, 11, 15),
+        "usuario_id": ana.id, "primeira_questao": 136,
+        "tipo_divisao": "faixa",
+        "dados_divisao": {"faixas": [{"componente": "MATEMÁTICA", "inicio": 136, "fim": 180}]},
+    })
+
+    questao = service.criar(db, ana, simulado.id, sem_componente())
+
+    assert questao.numero_questao == 136
+    assert questao.componente_curricular == Disciplina.MATEMATICA

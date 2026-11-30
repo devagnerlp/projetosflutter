@@ -533,7 +533,103 @@ void main() {
     expect(find.text('Simulado Novo'), findsOneWidget);
     expect(find.text('15/12/2025'), findsOneWidget);
     // o dono nao vai no corpo: a API o tira do token (RN-05)
-    expect(ultimoCorpo, {'identificacao': 'Simulado Novo', 'data_aplicacao': '2025-12-15'});
+    expect(ultimoCorpo, {'identificacao': 'Simulado Novo', 'data_aplicacao': '2025-12-15', 'primeira_questao': 1});
+  });
+
+  // A divisão de área (RN-25): escolhe-se "Por faixas" e preenche-se a linha.
+  Future<void> escolherPorFaixas(WidgetTester tester) async {
+    await tester.tap(find.text('Sem divisão'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Por faixas').last);
+    await tester.pumpAndSettle();
+  }
+
+  Future<void> preencherAFaixa(WidgetTester tester, String de, String ate) async {
+    await tester.tap(find.widgetWithText(DropdownButtonFormField<String>, 'Componente'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('MATEMÁTICA').last);
+    await tester.pumpAndSettle();
+    // depois da identificação, da data e da 1ª questão, os campos da faixa: de e até
+    await tester.enterText(find.byType(TextFormField).at(3), de);
+    await tester.enterText(find.byType(TextFormField).at(4), ate);
+  }
+
+  testWidgets('um simulado por faixas manda a divisão no JSON que a API espera', (tester) async {
+    await abrirOsSimulados(tester, acervoDeMentira());
+    await abrirOFormularioEPreencher(tester, 'ENEM 2026', '08/11/2026');
+
+    await escolherPorFaixas(tester);
+    await preencherAFaixa(tester, '136', '180');
+    await tocarEmSalvar(tester);
+
+    expect(find.byType(SimuladosScreen), findsOneWidget);
+    expect(ultimoCorpo, {
+      'identificacao': 'ENEM 2026',
+      'data_aplicacao': '2026-11-08',
+      'primeira_questao': 1,
+      'tipo_divisao': 'faixa',
+      'dados_divisao': {
+        'faixas': [
+          {'componente': 'MATEMÁTICA', 'inicio': 136, 'fim': 180},
+        ],
+      },
+    });
+  });
+
+  testWidgets('uma faixa que termina antes de começar é barrada no app, sem pedido', (tester) async {
+    await abrirOsSimulados(tester, acervoDeMentira());
+    await abrirOFormularioEPreencher(tester, 'ENEM 2026', '08/11/2026');
+    await escolherPorFaixas(tester);
+    pedidos = 0;
+
+    // o limite: de 10 até 10 vale (uma questão só); de 11 até 10, não
+    await preencherAFaixa(tester, '11', '10');
+    await tocarEmSalvar(tester);
+
+    expect(find.text('Antes do De'), findsOneWidget);
+    expect(find.byType(FormularioScreen), findsOneWidget);
+    expect(pedidos, 0);
+
+    await tester.enterText(find.byType(TextFormField).at(3), '10');
+    await tocarEmSalvar(tester);
+
+    expect(find.byType(SimuladosScreen), findsOneWidget);
+    expect(pedidos, greaterThan(0));
+  });
+
+  testWidgets('a 1ª questão do caderno de prova vai para a API; 0 é barrado no app', (tester) async {
+    await abrirOsSimulados(tester, acervoDeMentira());
+    await abrirOFormularioEPreencher(tester, 'ENEM 2026 - Dia 2', '15/11/2026');
+    pedidos = 0;
+
+    // o limite: 0 não vale; 91 (o ENEM Dia 2) vale
+    await tester.enterText(find.byType(TextFormField).at(2), '0');
+    await tocarEmSalvar(tester);
+    expect(find.text('Informe um número de 1 para cima'), findsOneWidget);
+    expect(pedidos, 0);
+
+    await tester.enterText(find.byType(TextFormField).at(2), '91');
+    await tocarEmSalvar(tester);
+    expect(find.byType(SimuladosScreen), findsOneWidget);
+    expect(ultimoCorpo!['primeira_questao'], 91);
+  });
+
+  testWidgets('o detalhe mostra a 1ª questão e a divisão de área do simulado', (tester) async {
+    await abrirOsSimulados(tester, acervoDeMentira());
+    await abrirODetalhe(tester, 'ENEM 2025 - Dia 1');
+    expect(find.text('Sem divisão: o componente é escolhido em cada questão'), findsOneWidget);
+
+    // edita: começa na 91, com Matemática de 136 a 180
+    await tester.tap(find.text('Editar'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextFormField).at(2), '91');
+    await escolherPorFaixas(tester);
+    await preencherAFaixa(tester, '136', '180');
+    await tocarEmSalvar(tester);
+
+    await abrirODetalhe(tester, 'ENEM 2025 - Dia 1');
+    expect(find.text('91'), findsOneWidget);
+    expect(find.text('Por faixas: MATEMÁTICA de 136 a 180'), findsOneWidget);
   });
 
   testWidgets('a ponta do app: campos vazios mostram as frases e nenhum pedido sai', (tester) async {
@@ -588,7 +684,15 @@ void main() {
     expect(find.byType(SimuladosScreen), findsOneWidget);
     expect(find.text('ENEM 2025 - Dia 2'), findsOneWidget);
     expect(find.text('ENEM 2025 - Dia 1'), findsNothing);
-    expect(ultimoCorpo, {'identificacao': 'ENEM 2025 - Dia 2', 'data_aplicacao': '2025-11-09'});
+    // A divisão vai sempre na edição, mesmo vazia: é assim que se tira a
+    // divisão de um simulado. Este simulado não tinha, e continua sem.
+    expect(ultimoCorpo, {
+      'identificacao': 'ENEM 2025 - Dia 2',
+      'data_aplicacao': '2025-11-09',
+      'primeira_questao': 1,
+      'tipo_divisao': null,
+      'dados_divisao': null,
+    });
   });
 
   testWidgets('Excluir pergunta antes: Cancelar não muda nada, Excluir tira da lista', (tester) async {
@@ -801,7 +905,7 @@ void main() {
     expect(enviado.url.path, '/simulados/');
     expect(enviado.headers['Authorization'], 'Bearer tk-123');
     expect(enviado.headers['Content-Type'], contains('application/json'));
-    expect(jsonDecode(enviado.body), {'identificacao': 'ENEM 2025 - Dia 1', 'data_aplicacao': '2025-11-09'});
+    expect(jsonDecode(enviado.body), {'identificacao': 'ENEM 2025 - Dia 1', 'data_aplicacao': '2025-11-09', 'primeira_questao': 1});
     expect(simulado.id, 1);
   });
 

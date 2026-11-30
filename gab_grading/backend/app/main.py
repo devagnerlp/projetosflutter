@@ -12,7 +12,7 @@ from .respostas.erros import ErroDeResposta, RespostaInvalida
 
 #from .database import Base, engine - saiu pq não usa mais o create_all.
 from .simulados import controller as simulados_controller
-from .simulados.erros import ErroDeSimulado, SimuladoNaoEncontrado
+from .simulados.erros import ErroDeDivisao, ErroDeSimulado, SimuladoNaoEncontrado
 from .turma import controller as turma_controller
 from .turma.erros import ErroDeTurma, TurmaNaoEncontrada
 from .usuarios import controller as usuarios_controller
@@ -55,6 +55,9 @@ RECUSAS = {
     ErroDeAluno: (AlunoNaoEncontrado, 404),
     # 422: o corpo chegou, mas nao faz sentido para este simulado.
     ErroDeResposta: (RespostaInvalida, 422),
+    # 422: toda recusa da divisao de area (tipo desconhecido, dados fora do
+    # formato, questao sem area) e' um pedido que nao faz sentido.
+    ErroDeDivisao: (ErroDeDivisao, 422),
 }
 
 def tradutor_de_recusa(recusa_especifica, codigo_da_especifica):

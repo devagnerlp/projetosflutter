@@ -1,4 +1,4 @@
-from sqlalchemy import Boolean, Column, Date, ForeignKey, Integer, String
+from sqlalchemy import JSON, Boolean, Column, Date, ForeignKey, Integer, String
 from sqlalchemy.orm import relationship
 from ..database import Base
 
@@ -17,6 +17,18 @@ class Simulado(Base): # faz elo com Base do SQLAlchemy, que sabe quais tabelas e
         ForeignKey("usuarios.id", name="fk_simulados_usuario")
     )
     ativo = Column(Boolean, nullable=False, default=True)
+    # O numero da primeira questao, como no caderno de prova (RN-12): o ENEM
+    # Dia 2 comeca na 91. As questoes seguintes vem em sequencia a partir dele.
+    primeira_questao = Column(Integer, nullable=False, default=1, server_default="1")
+
+    # Como as questoes deste simulado se dividem em areas (o Strategy de
+    # divisao_area.py). As duas podem ficar vazias: simulado sem divisao
+    # funciona como antes, e o componente e' escolhido em cada questao.
+    # tipo_divisao: "faixa", "lista_explicita" ou "unica".
+    tipo_divisao = Column(String(30), nullable=True)
+    # dados_divisao: os dados daquele tipo, em JSON (as faixas, o mapa ou o
+    # componente). Quem sabe ler cada formato e' o criar de cada divisao.
+    dados_divisao = Column(JSON, nullable=True)
 
     # o dono: a ligacao que o SQLAlchemy monta em cima da coluna. simulado.usuario
     # e' o objeto Usuario inteiro, sem escrever consulta nenhuma.

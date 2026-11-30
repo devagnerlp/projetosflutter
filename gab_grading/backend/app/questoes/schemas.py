@@ -13,7 +13,9 @@ def _conteudo_legivel(conteudo):
 
 class QuestaoCriar(BaseModel):        # ENTRA no cadastro
     alternativa_correta: AlternativaCorreta
-    componente_curricular: Disciplina
+    # Opcional (RN-25): sem ele, a questao herda o componente pela divisao de
+    # area do simulado. Quem decide isso e' o service, nao o schema.
+    componente_curricular: Disciplina | None = None
     conteudo: str | None = None
     # numero_questao NÃO entra aqui: RN12, quem atribui é o sistema.
     # simulado_id NÃO entra aqui: É posse, e vem da rota (/simulados/{id}/questoes),

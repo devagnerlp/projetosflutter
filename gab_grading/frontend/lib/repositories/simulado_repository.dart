@@ -42,8 +42,16 @@ class SimuladoRepository {
 
   // POST /simulados/: o simulado novo vai em JSON no corpo, como no cadastro da
   // conta, e o token no cabeçalho. O dono não vai no corpo: a API o tira do
-  // token (RN-05). A API responde 201 e o simulado criado.
-  Future<Simulado> criar(String token, String identificacao, DateTime data) async {
+  // token (RN-05). A divisão de área só vai quando existe: um simulado sem
+  // divisão manda o mesmo corpo de sempre. A API responde 201 e o simulado criado.
+  Future<Simulado> criar(
+    String token,
+    String identificacao,
+    DateTime data, {
+    int primeiraQuestao = 1,
+    String? tipoDivisao,
+    Map<String, dynamic>? dadosDivisao,
+  }) async {
     final resposta = await cliente.post(
       Uri.parse('$enderecoDaApi/simulados/'),
       headers: {
@@ -53,6 +61,10 @@ class SimuladoRepository {
       body: jsonEncode({
         'identificacao': identificacao,
         'data_aplicacao': dataParaApi(data),
+        'primeira_questao': primeiraQuestao,
+        // O "if" dentro do mapa: as duas chaves só entram quando há divisão.
+        // O ... (spread) despeja o mapinha de dentro no mapa de fora.
+        if (tipoDivisao != null) ...{'tipo_divisao': tipoDivisao, 'dados_divisao': dadosDivisao},
       }),
     );
     if (resposta.statusCode != 201) {
@@ -61,14 +73,18 @@ class SimuladoRepository {
     return Simulado.fromJson(jsonDecode(resposta.body));
   }
 
-  // PATCH /simulados/{id}: só o que o formulário edita, a identificação e a
-  // data. A situação (ativo) não vai: ela muda pelo excluir.
+  // PATCH /simulados/{id}: só o que o formulário edita, a identificação, a
+  // data e a divisão. A divisão vai sempre, mesmo null: é assim que se tira a
+  // divisão de um simulado. A situação (ativo) não vai: ela muda pelo excluir.
   Future<Simulado> atualizar(
     String token,
     int id,
     String identificacao,
-    DateTime data,
-  ) async {
+    DateTime data, {
+    int primeiraQuestao = 1,
+    String? tipoDivisao,
+    Map<String, dynamic>? dadosDivisao,
+  }) async {
     final resposta = await cliente.patch(
       Uri.parse('$enderecoDaApi/simulados/$id'),
       headers: {
@@ -78,6 +94,9 @@ class SimuladoRepository {
       body: jsonEncode({
         'identificacao': identificacao,
         'data_aplicacao': dataParaApi(data),
+        'primeira_questao': primeiraQuestao,
+        'tipo_divisao': tipoDivisao,
+        'dados_divisao': dadosDivisao,
       }),
     );
     if (resposta.statusCode != 200) {
