@@ -30,3 +30,16 @@ class ResultadoPublico(BaseModel):    # SAI: a correcao
     total_acertos: int
     nota: float                       # de 0 a 10
     acertos_por_componente: list[AcertosPorComponente]  # RN-20
+
+
+class TurmaCorrigida(BaseModel):      # SAI: uma turma ja' corrigida no simulado
+    id: int
+    nome: str
+    corrigidos: int                   # alunos com respostas neste simulado
+    total: int                        # alunos ativos da turma
+
+
+class LinhaDoBoletim(BaseModel):      # SAI: um aluno da turma, e a nota dele
+    aluno_id: int
+    nome: str
+    resultado: ResultadoPublico | None  # None: o aluno ainda nao tem respostas

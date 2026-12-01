@@ -43,6 +43,7 @@ app.include_router(questoes_controller.router)
 app.include_router(turma_controller.router)
 app.include_router(alunos_controller.router)
 app.include_router(respostas_controller.router)
+app.include_router(respostas_controller.router_por_turma)
 app.include_router(usuarios_controller.router) #realiza guarda de rotas do controller de usuarios - Padrão composite
 
 # Cada familia de erros (uma por entidade) tem UMA recusa que vira um codigo
