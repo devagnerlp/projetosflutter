@@ -5,6 +5,7 @@ import '../models/aluno.dart';
 import '../services/traducao.dart';
 import '../services/turma_service.dart';
 import '../widgets/confirmar_exclusao.dart';
+import '../widgets/aviso.dart';
 
 // Uma tela só para cadastrar e para editar um aluno de uma turma. Editando, a
 // tela também tem o Excluir. A turma vem do caminho: o aluno nunca existe fora
@@ -49,13 +50,20 @@ class _AlunoFormularioScreenState extends State<AlunoFormularioScreen> {
         await servico.atualizarAluno(widget.turmaId, widget.aluno!.id, nome.text.trim());
       }
     } on ErroDeApi catch (e) {
+      // A tela pode ter fechado durante o await: sem ela, não há onde mostrar.
+      if (!mounted) return;
+      // A frase da API fica no formulário; o aviso diz que não deu.
       setState(() {
         salvando = false;
         erro = '$e';
       });
+      avisar(context, 'Não deu para salvar', erro: true);
       return;
     }
     if (!mounted) return;
+    // Deu certo: o aviso verde, e o formulário fecha com true. O aviso
+    // continua na tela de quem o abriu.
+    avisar(context, 'Aluno salvo');
     Navigator.pop(context, true);
   }
 
@@ -72,12 +80,16 @@ class _AlunoFormularioScreenState extends State<AlunoFormularioScreen> {
     try {
       await context.read<TurmaService>().excluirAluno(widget.turmaId, aluno.id);
     } on ErroDeApi catch (e) {
+      if (!mounted) return;
+      // A frase da API fica na tela; o aviso diz que não deu.
       setState(() {
         erro = '$e';
       });
+      avisar(context, 'Não deu para excluir', erro: true);
       return;
     }
     if (!mounted) return;
+    avisar(context, 'Aluno excluído');
     Navigator.pop(context, true);
   }
 

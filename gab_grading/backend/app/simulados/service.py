@@ -9,10 +9,17 @@ from .divisao_area import divisao_para
 from .erros import AreaNaoEncontrada, DivisaoInvalida, PrimeiraQuestaoTravada, SimuladoNaoEncontrado
 
 
-def listar(db, usuario_id=None):
+def listar(db, usuario_id=None, identificacao=None, de=None, ate=None):
     # RN18: por padrao, so mostra os simulados ativos.
     # RN-08: e so os de quem pediu.
-    return repository.listar(db, apenas_ativos=True, usuario_id=usuario_id)
+    # RN-14: a busca pela identificacao e o periodo sao opcionais. A busca so'
+    # com espacos vale como busca vazia (a lista inteira). Uma busca que nao
+    # acha nada nao e' erro: e' a lista vazia.
+    identificacao = (identificacao or "").strip() or None
+    return repository.listar(
+        db, apenas_ativos=True, usuario_id=usuario_id,
+        identificacao=identificacao, de=de, ate=ate,
+    )
 
 
 def buscar(db, simulado_id, usuario_id=None):

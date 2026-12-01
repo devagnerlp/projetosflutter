@@ -5,6 +5,7 @@ import '../models/catalogo.dart';
 import '../models/simulado.dart';
 import '../services/simulado_service.dart';
 import 'simulados_screen.dart';
+import '../widgets/aviso.dart';
 
 // Uma faixa da divisão de área, como a pessoa a preenche: o componente e os
 // dois números, de e até. Os números ficam em controllers de texto, como os
@@ -174,14 +175,20 @@ class _FormularioScreenState extends State<FormularioScreen> {
         );
       }
     } on ErroDeSimulados catch (e) {
+      // A tela pode ter fechado durante o await: sem ela, não há onde mostrar.
+      if (!mounted) return;
+      // A frase da API fica no formulário; o aviso diz que não deu.
       setState(() {
         salvando = false;
         erro = '$e';
       });
+      avisar(context, 'Não deu para salvar', erro: true);
       return;
     }
     if (!mounted) return;
-    // Deu certo: o formulário fecha com true, e quem o abriu pede de novo.
+    // Deu certo: o aviso verde, e o formulário fecha com true. O aviso
+    // continua na tela de quem o abriu.
+    avisar(context, 'Simulado salvo');
     Navigator.pop(context, true);
   }
 

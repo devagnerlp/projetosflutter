@@ -126,6 +126,8 @@ http.Client apiDeSimulados(int status, Object corpo) {
 // identificação de menos de 3 letras, 422) e responde 404 a um id que não está
 // no acervo. O corpo do último pedido que mudou algo fica em ultimoCorpo.
 Map<String, dynamic>? ultimoCorpo;
+// A busca que chegou no último GET da lista (o ?identificacao=), ou null.
+String? ultimaBusca;
 
 http.Client acervoDeMentira() {
   final acervo = <Map<String, dynamic>>[for (final s in doisSimulados) {...s}];
@@ -164,7 +166,15 @@ http.Client acervoDeMentira() {
       return http.Response(jsonEncode(novo), 201);
     }
     if (id.isEmpty) {
-      return http.Response(jsonEncode(acervo), 200);
+      // A busca, como a da API (RN-14): o pedaço em qualquer lugar da
+      // identificação, sem ligar para maiúscula. Sem ?identificacao=, todos.
+      ultimaBusca = pedido.url.queryParameters['identificacao'];
+      final pedaco = (ultimaBusca ?? '').toLowerCase();
+      final achados = [
+        for (final s in acervo)
+          if ((s['identificacao'] as String).toLowerCase().contains(pedaco)) s,
+      ];
+      return http.Response(jsonEncode(achados), 200);
     }
     final i = acervo.indexWhere((s) => '${s['id']}' == id);
     if (i < 0) {
@@ -532,6 +542,8 @@ void main() {
     expect(find.byType(ListTile), findsNWidgets(3));
     expect(find.text('Simulado Novo'), findsOneWidget);
     expect(find.text('15/12/2025'), findsOneWidget);
+    // o aviso verde, já em cima da lista
+    expect(find.text('Simulado salvo'), findsOneWidget);
     // o dono nao vai no corpo: a API o tira do token (RN-05)
     expect(ultimoCorpo, {'identificacao': 'Simulado Novo', 'data_aplicacao': '2025-12-15', 'primeira_questao': 1});
   });
@@ -632,6 +644,36 @@ void main() {
     expect(find.text('Por faixas: MATEMÁTICA de 136 a 180'), findsOneWidget);
   });
 
+  // A busca (RN-14): quem filtra é a API; a tela só manda o pedaço.
+  Future<void> buscarNaLista(WidgetTester tester, String texto) async {
+    await tester.enterText(find.widgetWithText(TextField, 'Buscar pela identificação'), texto);
+    await tester.testTextInput.receiveAction(TextInputAction.search);
+    await tester.pumpAndSettle();
+  }
+
+  testWidgets('a busca pergunta à API e a lista mostra só o que combina', (tester) async {
+    await abrirOsSimulados(tester, acervoDeMentira());
+    expect(find.byType(ListTile), findsNWidgets(2));
+
+    await buscarNaLista(tester, 'enem');
+
+    expect(ultimaBusca, 'enem');
+    expect(find.byType(ListTile), findsNWidgets(1));
+    expect(find.text('ENEM 2025 - Dia 1'), findsOneWidget);
+  });
+
+  testWidgets('a busca que não acha diz o que foi procurado; o X volta à lista inteira', (tester) async {
+    await abrirOsSimulados(tester, acervoDeMentira());
+
+    await buscarNaLista(tester, 'xyz');
+    expect(find.text('Nenhum simulado com "xyz" na identificação.'), findsOneWidget);
+
+    await tester.tap(find.byTooltip('Limpar a busca'));
+    await tester.pumpAndSettle();
+    expect(ultimaBusca, isNull);
+    expect(find.byType(ListTile), findsNWidgets(2));
+  });
+
   testWidgets('a ponta do app: campos vazios mostram as frases e nenhum pedido sai', (tester) async {
     await abrirOsSimulados(tester, acervoDeMentira());
     await tester.tap(find.byIcon(Icons.add));
@@ -665,6 +707,8 @@ void main() {
 
     expect(find.text('identificacao: String should have at least 3 characters'), findsOneWidget);
     expect(find.byType(FormularioScreen), findsOneWidget);
+    // o aviso vermelho: a frase da API fica no formulário, e a faixa diz que não deu
+    expect(find.text('Não deu para salvar'), findsOneWidget);
     expect(find.widgetWithText(ElevatedButton, 'Salvar'), findsOneWidget);
   });
 
@@ -717,6 +761,7 @@ void main() {
     expect(find.byType(SimuladosScreen), findsOneWidget);
     expect(find.text('Simulado de Matemática'), findsNothing);
     expect(find.byType(ListTile), findsNWidgets(1));
+    expect(find.text('Simulado excluído'), findsOneWidget);
   });
 
   testWidgets('sem quem o abriu (o F5 no formulário), a tela mostra a lista', (tester) async {

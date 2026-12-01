@@ -34,7 +34,7 @@ Regras de Negócio 📋
 
 **Regras Transversais** 🔄
 
-🔍 RN-14- A listagem de simulados aceita busca por identificacao e, opcionalmente, filtro por período de data_aplicacao.
+🔍 RN-14- A listagem de simulados aceita busca por identificacao e, opcionalmente, filtro por período de data_aplicacao. A busca acha um pedaço da identificação, sem ligar para maiúscula; o período inclui os dois limites; a busca que não acha é a lista vazia (200). **Implementada**
 
 📊 RN-15- A listagem de Questões de um simulado aceita busca ou ordenação por numero_questao.
 

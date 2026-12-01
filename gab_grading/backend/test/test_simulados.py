@@ -172,3 +172,62 @@ def test_com_questoes_a_primeira_questao_nao_muda_mais(db):
         service.atualizar(db, simulado.id, {"primeira_questao": 91}, ana.id)
     # mandar o mesmo numero de antes nao e' mudanca: passa
     service.atualizar(db, simulado.id, {"primeira_questao": 1}, ana.id)
+
+
+# --- RN-14: a busca pela identificacao e o periodo ---------------------------
+
+def criar_com_data(db, dono, identificacao, data):
+    return service.criar(db, {"identificacao": identificacao, "data_aplicacao": data, "usuario_id": dono.id})
+
+
+def test_a_busca_acha_um_pedaco_da_identificacao_sem_ligar_para_maiuscula(db):
+    ana = criar_usuario(db, "ana@x.com")
+    criar_com_data(db, ana, "ENEM 2026 - Dia 1", date(2026, 11, 8))
+    criar_com_data(db, ana, "Simulado de Matemática", date(2026, 11, 20))
+
+    achados = service.listar(db, ana.id, identificacao="enem")
+
+    assert [s.identificacao for s in achados] == ["ENEM 2026 - Dia 1"]
+
+
+def test_a_busca_que_nao_acha_devolve_a_lista_vazia(db):
+    ana = criar_usuario(db, "ana@x.com")
+    criar_com_data(db, ana, "ENEM 2026 - Dia 1", date(2026, 11, 8))
+
+    assert service.listar(db, ana.id, identificacao="xyz") == []
+
+
+def test_a_busca_vazia_e_a_lista_inteira(db):
+    ana = criar_usuario(db, "ana@x.com")
+    criar_com_data(db, ana, "ENEM 2026 - Dia 1", date(2026, 11, 8))
+    criar_com_data(db, ana, "Simulado de Matemática", date(2026, 11, 20))
+
+    assert len(service.listar(db, ana.id, identificacao="   ")) == 2
+
+
+def test_a_busca_nunca_mostra_o_simulado_de_outra_pessoa(db):
+    ana = criar_usuario(db, "ana@x.com")
+    bia = criar_usuario(db, "bia@x.com")
+    criar_com_data(db, bia, "ENEM da Bia", date(2026, 11, 8))
+
+    assert service.listar(db, ana.id, identificacao="enem") == []
+
+
+@pytest.mark.parametrize(
+    "de, ate, esperados",
+    [
+        (date(2026, 11, 8), None, ["Dia 1", "Dia 2"]),     # de: o proprio dia entra
+        (date(2026, 11, 9), None, ["Dia 2"]),              # um dia depois, ja' nao
+        (None, date(2026, 11, 15), ["Dia 1", "Dia 2"]),    # ate: o proprio dia entra
+        (None, date(2026, 11, 14), ["Dia 1"]),             # um dia antes, ja' nao
+        (date(2026, 11, 20), date(2026, 11, 1), []),       # periodo ao contrario: nada
+    ],
+)
+def test_o_periodo_inclui_os_dois_limites(db, de, ate, esperados):
+    ana = criar_usuario(db, "ana@x.com")
+    criar_com_data(db, ana, "Dia 1", date(2026, 11, 8))
+    criar_com_data(db, ana, "Dia 2", date(2026, 11, 15))
+
+    achados = service.listar(db, ana.id, de=de, ate=ate)
+
+    assert [s.identificacao for s in achados] == esperados

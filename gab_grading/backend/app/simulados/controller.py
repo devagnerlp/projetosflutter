@@ -1,3 +1,5 @@
+from datetime import date
+
 from fastapi import APIRouter, Depends
 from sqlalchemy.orm import Session
 
@@ -13,10 +15,17 @@ router = APIRouter(prefix="/simulados", tags=["Simulados"],
 # Nenhum `if` de regra e nenhum `try` aqui: as recusas do Service viram
 # HTTP no tradutor registrado no main.py, uma vez para todas as rotas.
 
+# RN-14: identificacao, de e ate nao estao no caminho da rota: o FastAPI os
+# procura depois do ? (parametros de consulta), como em
+# GET /simulados/?identificacao=enem&de=2026-11-01. Todos opcionais (= None).
+# Uma data em formato errado, o proprio FastAPI recusa (422).
 @router.get("/", response_model=list[SimuladoPublico])
-def listar(db: Session = Depends(get_db),
+def listar(identificacao: str | None = None,
+           de: date | None = None,
+           ate: date | None = None,
+           db: Session = Depends(get_db),
            usuario: Usuario = Depends(get_current_user)):
-    return service.listar(db, usuario.id)
+    return service.listar(db, usuario.id, identificacao=identificacao, de=de, ate=ate)
 
 @router.post("/", response_model=SimuladoPublico, status_code=201)
 def criar(dados: SimuladoCriar, db: Session = Depends(get_db),

@@ -40,9 +40,9 @@ A API dorme depois de 15 minutos sem uso: o primeiro acesso leva cerca de 1 minu
 
 ### ❓ Gerenciamento de Questões
 
-*   **Numeração Automática:** `numero_questao` é atribuído automaticamente pelo sistema em sequência crescente dentro do simulado.
+*   **Numeração Automática:** `numero_questao` é atribuído automaticamente pelo sistema em sequência crescente dentro do simulado, a partir do número da 1ª questão do simulado (o ENEM Dia 2 começa na 91).
 *   **Alternativa Correta:** `alternativa_correta` é um enum fechado (A, B, C, D, E), nunca texto livre.
-*   **Componente Curricular:** O campo 'componente_curricular' é obrigatório para identificação da disciplina
+*   **Componente Curricular:** Toda questão tem o seu `componente_curricular`. Ele pode ser escolhido na questão ou herdado pela divisão de área do simulado (RN-25): num ENEM, as questões de Matemática em sequência nascem com o componente certo.
 *   **Conteúdo Opcional:** O campo `conteudo` é opcional para a descrição da questão.
 *   **Posse de Questão:** Toda `Questão` precisa apontar para um `simulado_id` que exista e pertença ao usuário logado.
 *   **Visibilidade Herdada:** A visibilidade de uma `Questão` é herdada do `Simulado` ao qual ela pertence; se o `Simulado` estiver inativo, suas `Questões` não são retornadas.
@@ -323,11 +323,12 @@ Não é preciso criar o `.env` nem subir a API: o `test/conftest.py` define uma 
 
 | Arquivo | O que testa |
 | :------ | :---------- |
-| `test_back.py` | A regra de divisão de área por faixa (Strategy e Factory), com os limites de cada lado e a recusa (`pytest.raises`) |
+| `test_endpoints.py` | **A API inteira, pela porta da frente** (o `TestClient`): sem token e senha errada (401), criar (201), o Bruno não vê o simulado da Ana, editar (200), excluir (204), 404, a recusa (422), a busca, a divisão inválida, a herança do componente e a correção |
+| `test_back.py` | A divisão de área (Strategy) e o `criar` de cada divisão a partir do JSON (Factory Method), com os limites de cada lado e a recusa (`pytest.raises`) |
 | `test_seguranca.py` | O hash da senha (RN-02) e o token JWT, incluindo o token com assinatura inválida |
 | `test_usuario.py` | Cadastro, e-mail repetido (RN-01), login e conta inativa (RN-06) |
-| `test_simulados.py` | Posse por dono (RN-08), soft delete (RN-09) e visibilidade (RN-18) |
-| `test_questoes.py` | Numeração automática por simulado (RN-12), posse (RN-11) e visibilidade herdada (RN-13) |
+| `test_simulados.py` | Posse por dono (RN-08), soft delete (RN-09), visibilidade (RN-18), a busca e o período (RN-14), a divisão de área conferida ao salvar (RN-25) e o número da 1ª questão (RN-12) |
+| `test_questoes.py` | Numeração automática a partir da 1ª questão do simulado (RN-12), posse (RN-11), visibilidade herdada (RN-13) e a herança do componente pela divisão (RN-25) |
 | `test_correcao.py` | A conta da nota: acertos, nota de 0 a 10, questão em branco e acertos por componente (RN-20) |
 | `test_turmas_alunos.py` | Posse de turmas e alunos, soft delete e o aluno que some com a turma |
 | `test_respostas.py` | Lançar o gabarito em lote (substitui, tudo ou nada, recusas) e a correção ponta a ponta |
@@ -336,6 +337,14 @@ Não é preciso criar o `.env` nem subir a API: o `test/conftest.py` define uma 
 | `test_cors.py` | O CORS aceita o endereço do app na nuvem (`ENDERECO_DO_APP`) e o `localhost` |
 
 Para rodar um arquivo só: `poetry run pytest test/test_back.py -v`.
+
+Os testes de endpoint usam o `TestClient` do FastAPI, que nesta versão precisa do pacote `httpx2`. Ele está no grupo de desenvolvimento do Poetry: o `poetry install` já o instala, e a imagem Docker da API não o leva.
+
+Os testes do app usam o `flutter test` e ficam em `frontend/test/`: as telas de verdade, com uma API de mentira, sem abrir o navegador. Dentro da pasta `frontend/`, execute:
+
+```bash
+flutter test
+```
 
 ---
 
@@ -396,11 +405,20 @@ A validação acontece nas duas pontas: o `validator` de cada campo antes de env
 
 ### 🧭 O fluxo completo pelo app
 
-1.  **Simulados** (menu): o `+` cria, e o detalhe edita e exclui.
-2.  **Questões e gabarito** (no detalhe do simulado): lista as questões com a alternativa certa de cada uma. O `+` cadastra uma questão (componente curricular e alternativa certa em listas fechadas, conteúdo opcional), e o toque edita. O número da questão é atribuído pela API, e a questão não se exclui (RN-13).
+1.  **Simulados** (menu): o campo no alto busca pela identificação, o `+` cria, e o detalhe edita e exclui. No formulário, o número da 1ª questão (como no caderno de prova) e a divisão de área (sem divisão, por faixas ou área única).
+2.  **Questões e gabarito** (no detalhe do simulado): lista as questões com a alternativa certa de cada uma. O `+` cadastra uma questão (componente curricular e alternativa certa em listas fechadas, conteúdo opcional), e o toque edita. Na questão nova, o componente pode ser **Herdar da divisão do simulado**: a API o descobre pela divisão (RN-25). O número da questão é atribuído pela API, e a questão não se exclui (RN-13).
 3.  **Turmas** (menu): o `+` cadastra, e o detalhe da turma edita, exclui e mostra os alunos, onde se adiciona, edita e exclui cada aluno.
 4.  **Corrigir alunos** (no detalhe do simulado): escolhe-se o aluno, de qualquer turma. A tela de respostas mostra uma linha por questão com as letras A a E; tocar na letra marca, e tocar de novo desmarca (a questão em branco conta como erro). **Salvar e corrigir** envia o gabarito do aluno de uma vez (`PUT`, que substitui o anterior) e abre o resultado.
 5.  **Resultado:** a nota (de 0 a 10), os acertos e os acertos por componente curricular (RN-20). Quem calcula é a API, e o app só mostra.
+
+### ✅ Checklist das seis funcionalidades mínimas
+
+- [x] **Autenticação:** login e cadastro pelo app e pela API, a senha guardada em hash (bcrypt) e o token JWT no cabeçalho de todo pedido. *Como provar:* sair pelo menu, tentar abrir a lista e cair no login; entrar de novo.
+- [x] **CRUD:** o `+` da lista cria o simulado, e o detalhe edita e exclui (com a pergunta de confirmação). *Como provar:* criar, editar e excluir um simulado.
+- [x] **Relacionamento com o usuário:** cada um vê só os seus simulados, turmas e alunos; o dono vem do token, nunca do corpo do pedido (RN-05). *Como provar:* entrar com outra conta, e a lista é outra (o teste `test_o_bruno_nao_ve_o_simulado_da_ana` prova o mesmo pela API).
+- [x] **Validação nas duas pontas:** o formulário barra o campo vazio, a data que não existe e a faixa que termina antes de começar; a API recusa de novo (422 e 409), e a frase dela aparece na tela. *Como provar:* salvar com a identificação vazia (o app barra) e com só 2 letras (a API recusa).
+- [x] **Busca/filtro:** o campo **Buscar pela identificação** no alto da lista de simulados; quem filtra é a API (`GET /simulados/?identificacao=...`, RN-14), e a lista vazia diz o que foi procurado. *Como provar:* uma busca que acha e uma que não acha.
+- [x] **Feedback visual:** toda ação que muda dados mostra uma faixa (o `SnackBar`): verde quando deu certo (*Simulado salvo*, *Simulado excluído*) e vermelha quando a API recusou (*Não deu para salvar*). *Como provar:* salvar, provocar uma recusa e excluir.
 
 As telas novas seguem o padrão do CRUD de simulados (tela, service, repository, token da sessão e a frase da API na tela). Como elas repetem o mesmo pedido à API, os repositórios usam um cliente comum (`ApiCliente`), e os services, a função `traduzir`, que transforma a recusa da API na frase que a tela mostra. O bloco dos quatro estados (carregando, erro, vazia e a lista) virou o widget `EstadosDaTela`, usado pelas telas novas.
 

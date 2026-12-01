@@ -13,11 +13,17 @@ class SimuladoRepository {
   final http.Client cliente;
 
   // GET /simulados/, com o token no cabeçalho, como o quemSouEu: a API devolve
-  // só os simulados do dono do token. A resposta é uma LISTA em JSON, e cada
-  // item vira um Simulado.
-  Future<List<Simulado>> listar(String token) async {
+  // só os simulados do dono do token. Com uma busca, o endereço ganha o
+  // ?identificacao=..., e a API devolve só os que têm aquele pedaço (RN-14).
+  // A resposta é uma LISTA em JSON, e cada item vira um Simulado.
+  Future<List<Simulado>> listar(String token, {String busca = ''}) async {
+    var endereco = Uri.parse('$enderecoDaApi/simulados/');
+    if (busca.isNotEmpty) {
+      // O replace monta o ?identificacao=... e codifica o espaço e o acento.
+      endereco = endereco.replace(queryParameters: {'identificacao': busca});
+    }
     final resposta = await cliente.get(
-      Uri.parse('$enderecoDaApi/simulados/'),
+      endereco,
       headers: {'Authorization': 'Bearer $token'},
     );
     if (resposta.statusCode != 200) {
