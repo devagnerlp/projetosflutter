@@ -38,6 +38,9 @@ esquema_oauth = OAuth2PasswordBearer(tokenUrl="/usuarios/login")
 
 def gerar_hash(senha: str) -> str:
     """A senha entra, uma impressao digital dela sai. Nao há caminho de volta."""
+    # O gensalt() sorteia um tempero (salt) que vai junto no hash: a mesma
+    # senha, cadastrada duas vezes, gera dois hashes diferentes. O .encode()
+    # transforma o texto em bytes, que e' o que o bcrypt recebe.
     return bcrypt.hashpw(senha.encode(), bcrypt.gensalt()).decode()
 
 def conferir_senha(senha: str, senha_hash: str) -> bool:
@@ -49,18 +52,27 @@ def criar_token(usuario_id: int) -> str:
     expira = datetime.now(timezone.utc) + timedelta(minutes=TOKEN_DURA_MINUTOS)
     return jwt.encode(
         {"sub": str(usuario_id), "exp": expira}, SECRET_KEY, algorithm=ALGORITMO
+        #str(usuario_id) porque o jwt nao aceita int, so str
     )
 
 def get_current_user(
     token: str = Depends(esquema_oauth),
     db: Session = Depends(get_db),
 ):
-    """O porteiro. Le o cracha', confere a assinatura e busca quem e'."""
+    """O porteiro. Le o cracha', confere a assinatura e busca quem e'.
+
+    As rotas o pedem com Depends(get_current_user): o FastAPI roda o porteiro
+    antes da rota, e o usuario que ele devolve vira o parametro `usuario` dela.
+    A recusa (CredenciaisInvalidas) vira 401 no tradutor do main.py.
+    """
     try:
+        # O decode confere a assinatura e tambem o prazo (exp): token mexido
+        # ou vencido cai no except.
         dados = jwt.decode(token, SECRET_KEY, algorithms=[ALGORITMO])
     except jwt.PyJWTError:
         raise CredenciaisInvalidas("Token invalido ou vencido")
 
+    # O sub foi guardado como texto (criar_token): aqui ele volta a ser numero.
     usuario = usuarios_repository.buscar(db, int(dados["sub"]))
     # RN-06: uma conta desativada nao consegue manter sessao ativa, mesmo
     # com um token ainda valido (assinatura correta, ainda dentro do prazo).
