@@ -23,6 +23,8 @@ def listar(db, usuario_id=None, identificacao=None, de=None, ate=None):
 
 
 def buscar(db, simulado_id, usuario_id=None):
+    # usuario_id=None: quem chama ja' confere o dono do jeito dele (como o
+    # service das questoes); com o usuario_id, a conferencia e' feita aqui.
     simulado = repository.buscar(db, simulado_id)
     if simulado is None or not simulado.ativo:
         # RN18: um simulado inativo se comporta como se nao existisse.

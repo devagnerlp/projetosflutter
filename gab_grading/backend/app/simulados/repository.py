@@ -35,6 +35,8 @@ def buscar(db: Session, simulado_id: int):
     return db.query(Simulado).filter(Simulado.id == simulado_id).first()
 
 def criar(db: Session, dados: dict):
+    # O ** abre o dicionario em argumentos: Simulado(identificacao=..., ...).
+    # O add poe a linha na sessao, e o commit grava no banco de verdade.
     simulado = Simulado(**dados)
     db.add(simulado)
     db.commit()
@@ -42,6 +44,8 @@ def criar(db: Session, dados: dict):
     return simulado
 
 def atualizar(db: Session, simulado: Simulado, mudancas: dict):
+    # setattr(simulado, "identificacao", "X") e' o mesmo que
+    # simulado.identificacao = "X": muda so' os campos que vieram.
     for campo, valor in mudancas.items():
         setattr(simulado, campo, valor)
     db.commit()

@@ -1,5 +1,7 @@
 class ErroDeSimulado(Exception):
-    """Qualquer recusa sobre um simulado. Quem traduz para HTTP e o controller."""
+    """Qualquer recusa sobre um simulado. Quem traduz para HTTP e' o tradutor
+    registrado no main.py (a tabela RECUSAS): o nao encontrado vira 404, e as
+    outras recusas da familia, 409."""
 
 class SimuladoNaoEncontrado(ErroDeSimulado):
     """Pediram um simulado que nao existe, ou que esta inativo."""

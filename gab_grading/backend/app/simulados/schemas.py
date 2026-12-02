@@ -1,3 +1,9 @@
+"""Os formatos do simulado na fronteira da API (o JSON que entra e que sai).
+
+SimuladoCriar entra no POST, SimuladoAtualizar entra no PATCH (tudo opcional), e
+SimuladoPublico sai nas respostas. O Field(min_length=3, ge=1...) e' a regra de
+formato: o Pydantic recusa com 422 antes de a rota rodar.
+"""
 from datetime import date
 from pydantic import BaseModel, ConfigDict, Field
 

@@ -1,3 +1,8 @@
+"""As rotas de /simulados: a porta de entrada HTTP do simulado.
+
+O controller recebe o pedido, pega quem esta' logado e chama o service. Ele nao
+decide nada: a regra mora no service, e o SQL, no repository.
+"""
 from datetime import date
 
 from fastapi import APIRouter, Depends
@@ -9,11 +14,17 @@ from ..seguranca import get_current_user
 from ..usuarios.models import Usuario
 from .schemas import SimuladoAtualizar, SimuladoCriar, SimuladoPublico
 
+# O grupo de rotas do simulado. O prefix vai na frente de todas elas, as tags
+# agrupam no /docs, e o dependencies poe o porteiro (get_current_user) em todas:
+# sem token valido, nenhuma rota daqui roda (401).
 router = APIRouter(prefix="/simulados", tags=["Simulados"], 
                    dependencies=[Depends(get_current_user)])
 
 # Nenhum `if` de regra e nenhum `try` aqui: as recusas do Service viram
 # HTTP no tradutor registrado no main.py, uma vez para todas as rotas.
+#
+# O response_model diz o formato da resposta: o FastAPI converte o que a rota
+# devolve (o objeto do banco) no schema, e so' os campos dele saem.
 
 # RN-14: identificacao, de e ate nao estao no caminho da rota: o FastAPI os
 # procura depois do ? (parametros de consulta), como em
@@ -27,6 +38,9 @@ def listar(identificacao: str | None = None,
            usuario: Usuario = Depends(get_current_user)):
     return service.listar(db, usuario.id, identificacao=identificacao, de=de, ate=ate)
 
+# `dados: SimuladoCriar`: o FastAPI le o corpo JSON e o Pydantic confere os
+# campos ANTES de a funcao rodar (identificacao curta, data errada: 422). O
+# model_dump() transforma o schema num dicionario, que o service recebe.
 @router.post("/", response_model=SimuladoPublico, status_code=201)
 def criar(dados: SimuladoCriar, db: Session = Depends(get_db),
           usuario: Usuario = Depends(get_current_user)):        
@@ -45,10 +59,13 @@ def atualizar(
     db: Session = Depends(get_db),
     usuario: Usuario = Depends(get_current_user),
 ):
+    # exclude_unset=True: so' os campos que vieram no pedido. O que nao veio
+    # fica como estava no banco (e' o que faz o PATCH ser uma edicao parcial).
     return service.atualizar(
         db, simulado_id, dados.model_dump(exclude_unset=True), usuario.id
     )
 
+# 204: deu certo, e a resposta vem sem corpo (nao ha o que devolver).
 @router.delete("/{simulado_id}", status_code=204)
 def desativar(simulado_id: int, db: Session = Depends(get_db),
               usuario: Usuario = Depends(get_current_user)):
@@ -56,7 +73,8 @@ def desativar(simulado_id: int, db: Session = Depends(get_db),
 
 
 
-
+# O controller dos primeiros encontros, com a lista em memoria, guardado como
+# texto para comparar: as tres aspas fazem dele uma string solta. Nao roda.
 """
 # backend/app/simulados/controller.py
 from fastapi import APIRouter, HTTPException, status

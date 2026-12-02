@@ -7,6 +7,8 @@ class Simulado(Base): # faz elo com Base do SQLAlchemy, que sabe quais tabelas e
     diferente de schema que atravessa a fronteira da API, 
     """
 
+    # O nome da tabela no banco. Cada Column vira uma coluna; nullable=False e'
+    # campo obrigatorio no banco, e o ForeignKey liga a coluna a outra tabela.
     __tablename__ = "simulados"
 
     id = Column(Integer, primary_key=True, index=True)
