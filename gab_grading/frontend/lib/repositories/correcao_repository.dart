@@ -1,5 +1,6 @@
 import 'package:http/http.dart' as http;
 
+import '../models/boletim.dart';
 import '../models/resultado.dart';
 import 'api_cliente.dart';
 
@@ -33,6 +34,18 @@ class CorrecaoRepository {
         ],
       },
     );
+  }
+
+  // As turmas com algum aluno já corrigido neste simulado.
+  Future<List<TurmaCorrigida>> turmasCorrigidas(String token, int simuladoId) async {
+    final itens = await api.pedir('GET', '/simulados/$simuladoId/turmas/', token);
+    return [for (final item in itens) TurmaCorrigida.fromJson(item)];
+  }
+
+  // O boletim da turma: cada aluno, com o resultado (ou null, sem respostas).
+  Future<List<LinhaDoBoletim>> boletim(String token, int simuladoId, int turmaId) async {
+    final itens = await api.pedir('GET', '/simulados/$simuladoId/turmas/$turmaId/boletim', token);
+    return [for (final item in itens) LinhaDoBoletim.fromJson(item)];
   }
 
   // A correção: a API calcula na hora, o app só mostra.
