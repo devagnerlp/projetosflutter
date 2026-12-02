@@ -1,3 +1,4 @@
+import '../models/boletim.dart';
 import '../models/resultado.dart';
 import '../repositories/correcao_repository.dart';
 import 'sessao_service.dart';
@@ -18,6 +19,14 @@ class CorrecaoService {
 
   Future<void> lancar(int simuladoId, int alunoId, Map<int, String> escolhas) {
     return traduzir(() => repositorio.lancar(_token, simuladoId, alunoId, escolhas));
+  }
+
+  Future<List<TurmaCorrigida>> turmasCorrigidas(int simuladoId) {
+    return traduzir(() => repositorio.turmasCorrigidas(_token, simuladoId));
+  }
+
+  Future<List<LinhaDoBoletim>> boletim(int simuladoId, int turmaId) {
+    return traduzir(() => repositorio.boletim(_token, simuladoId, turmaId));
   }
 
   Future<Resultado> resultado(int simuladoId, int alunoId) {

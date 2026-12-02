@@ -1,6 +1,9 @@
+from sqlalchemy import func
 from sqlalchemy.orm import Session
 
+from ..alunos.models import Aluno
 from ..questoes.models import Questao
+from ..turma.models import Turma
 from .models import Resposta
 
 # A UNICA parte do sistema que sabe que existe uma tabela respostas.
@@ -38,3 +41,28 @@ def substituir(db: Session, aluno_id: int, questao_ids: list[int], novas: list[t
             )
         )
     db.commit()
+
+
+def turmas_com_respostas(db: Session, simulado_id: int, usuario_id: int):
+    """As turmas do usuario com algum aluno que ja' tem respostas neste simulado.
+
+    Devolve uma lista de (turma, quantos alunos dela tem respostas). Nao existe
+    uma tabela "simulado aplicado na turma": o banco ja' sabe disso pelas
+    respostas. O caminho e' resposta -> questao (do simulado) e resposta ->
+    aluno -> turma (do usuario). So' turmas e alunos ativos contam.
+    """
+    return (
+        db.query(Turma, func.count(func.distinct(Aluno.id)))
+        .join(Aluno, Aluno.turma_id == Turma.id)
+        .join(Resposta, Resposta.aluno_id == Aluno.id)
+        .join(Questao, Resposta.questao_id == Questao.id)
+        .filter(
+            Questao.simulado_id == simulado_id,
+            Turma.usuario_id == usuario_id,
+            Turma.ativo == True,  # noqa: E712
+            Aluno.ativo == True,  # noqa: E712
+        )
+        .group_by(Turma.id)
+        .order_by(Turma.nome)
+        .all()
+    )

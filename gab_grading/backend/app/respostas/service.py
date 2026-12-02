@@ -56,3 +56,12 @@ def gravar(db, aluno_id, simulado_id, questoes, itens):
         [q.id for q in questoes],
         [(por_numero[i["numero_questao"]].id, i["alternativa"]) for i in itens],
     )
+
+
+def turmas_corrigidas(db, simulado_id, usuario_id):
+    """As turmas do usuario com algum aluno corrigido neste simulado.
+
+    Lista de (turma, quantos alunos corrigidos). Quem confere que o simulado e'
+    do usuario e' quem chama (o boletim), antes.
+    """
+    return repository.turmas_com_respostas(db, simulado_id, usuario_id)

@@ -77,6 +77,32 @@ class ApiDeMentira {
 
   http.Response _json(Object corpo, [int status = 200]) => http.Response(jsonEncode(corpo), status);
 
+  // A correção de um aluno, calculada como a da API: acertos ÷ total × 10.
+  Map<String, dynamic> _resultado(int simuladoId, int alunoId) {
+    final marcadas = respostas['$simuladoId-$alunoId'] ?? {};
+    var acertos = 0;
+    final porComponente = <String, List<int>>{}; // componente -> [acertos, total]
+    for (final q in questoes) {
+      final contadores = porComponente.putIfAbsent(q['componente_curricular'], () => [0, 0]);
+      contadores[1]++;
+      if (marcadas[q['numero_questao']] == q['alternativa_correta']) {
+        contadores[0]++;
+        acertos++;
+      }
+    }
+    final total = questoes.length;
+    return {
+      'aluno_id': alunoId,
+      'simulado_id': simuladoId,
+      'total_questoes': total,
+      'total_acertos': acertos,
+      'nota': total == 0 ? 0.0 : double.parse((acertos / total * 10).toStringAsFixed(2)),
+      'acertos_por_componente': [
+        for (final e in porComponente.entries) {'componente': e.key, 'acertos': e.value[0], 'total': e.value[1]},
+      ],
+    };
+  }
+
   http.Response _recusa(String campo, String mensagem) => _json({
         'detail': [
           {
@@ -149,28 +175,35 @@ class ApiDeMentira {
             ]);
           }
           if (partes[4] == 'resultado') {
-            var acertos = 0;
-            final porComponente = <String, List<int>>{}; // componente -> [acertos, total]
-            for (final q in questoes) {
-              final contadores = porComponente.putIfAbsent(q['componente_curricular'], () => [0, 0]);
-              contadores[1]++;
-              if (marcadas[q['numero_questao']] == q['alternativa_correta']) {
-                contadores[0]++;
-                acertos++;
-              }
-            }
-            final total = questoes.length;
-            return _json({
-              'aluno_id': int.parse(partes[3]),
-              'simulado_id': int.parse(partes[1]),
-              'total_questoes': total,
-              'total_acertos': acertos,
-              'nota': total == 0 ? 0.0 : double.parse((acertos / total * 10).toStringAsFixed(2)),
-              'acertos_por_componente': [
-                for (final e in porComponente.entries) {'componente': e.key, 'acertos': e.value[0], 'total': e.value[1]},
-              ],
-            });
+            return _json(_resultado(int.parse(partes[1]), int.parse(partes[3])));
           }
+        }
+        // /simulados/{sid}/turmas/ (as turmas corrigidas) e
+        // /simulados/{sid}/turmas/{tid}/boletim (a nota de cada aluno)
+        if (partes.first == 'simulados' && partes.length >= 3 && partes[2] == 'turmas') {
+          final sid = int.parse(partes[1]);
+          bool respondeu(Map<String, dynamic> aluno) => (respostas['$sid-${aluno['id']}'] ?? {}).isNotEmpty;
+          if (partes.length == 3) {
+            return _json([
+              for (final turma in turmas)
+                if (alunos.any((a) => a['turma_id'] == turma['id'] && respondeu(a)))
+                  {
+                    'id': turma['id'],
+                    'nome': turma['nome'],
+                    'corrigidos': alunos.where((a) => a['turma_id'] == turma['id'] && respondeu(a)).length,
+                    'total': alunos.where((a) => a['turma_id'] == turma['id']).length,
+                  },
+            ]);
+          }
+          final tid = int.parse(partes[3]);
+          return _json([
+            for (final aluno in alunos.where((a) => a['turma_id'] == tid))
+              {
+                'aluno_id': aluno['id'],
+                'nome': aluno['nome'],
+                'resultado': respondeu(aluno) ? _resultado(sid, aluno['id'] as int) : null,
+              },
+          ]);
         }
         // /turmas e /turmas/{id}
         if (partes.first == 'turmas' && partes.length <= 2) {
@@ -256,6 +289,14 @@ Future<void> abrirAsTurmas(WidgetTester tester, ApiDeMentira api) async {
   await tester.tap(find.byIcon(Icons.menu));
   await tester.pumpAndSettle();
   await tester.tap(find.descendant(of: find.byType(Drawer), matching: find.text('Turmas')));
+  await tester.pumpAndSettle();
+}
+
+// Na correção, escolhe a turma na caixa suspensa "Corrigir uma turma".
+Future<void> escolherATurma(WidgetTester tester, String turma) async {
+  await tester.tap(find.widgetWithText(DropdownButtonFormField<int>, 'Corrigir uma turma'));
+  await tester.pumpAndSettle();
+  await tester.tap(find.text(turma).last);
   await tester.pumpAndSettle();
 }
 
@@ -464,15 +505,53 @@ void main() {
   });
 
   // --- Corrigir: lançar as respostas e ver o resultado
-  testWidgets('Corrigir alunos lista as turmas com os alunos de cada uma', (tester) async {
+  testWidgets('a correção começa sem turma corrigida; escolher a turma mostra os alunos dela', (tester) async {
     await abrirODetalheDoSimulado(tester, ApiDeMentira());
 
     await tocar(tester, 'Corrigir alunos');
-
     expect(find.byType(CorrecaoScreen), findsOneWidget);
-    expect(find.text('3o A'), findsOneWidget);
+    expect(find.text('Nenhuma turma corrigida ainda neste simulado.'), findsOneWidget);
+    expect(find.text('Bruno'), findsNothing);
+
+    await escolherATurma(tester, '3o A');
+
+    expect(find.text('Alunos de 3o A'), findsOneWidget);
     expect(find.text('Bruno'), findsOneWidget);
     expect(find.text('Carla'), findsOneWidget);
+    expect(find.text('Sem respostas'), findsNWidgets(2));
+  });
+
+  testWidgets('a turma com aluno corrigido aparece em cima, e o boletim dá a nota de quem respondeu', (tester) async {
+    await abrirODetalheDoSimulado(tester, ApiDeMentira(marcadasDoBruno: {1: 'A', 2: 'B', 3: 'E'}));
+
+    await tocar(tester, 'Corrigir alunos');
+    expect(find.text('1 de 2 alunos corrigidos'), findsOneWidget);
+
+    // tocar na turma corrigida é o mesmo que escolhê-la na caixa
+    await tocar(tester, '1 de 2 alunos corrigidos');
+
+    expect(find.text('Nota 6,67 · 2 de 3 acertos'), findsOneWidget); // o Bruno
+    expect(find.text('Sem respostas'), findsOneWidget); // a Carla
+  });
+
+  testWidgets('na volta das respostas, a nota do aluno e a turma corrigida já aparecem', (tester) async {
+    final api = ApiDeMentira();
+    await abrirODetalheDoSimulado(tester, api);
+    await tocar(tester, 'Corrigir alunos');
+    await escolherATurma(tester, '3o A');
+    await tocar(tester, 'Bruno');
+    await marcar(tester, 1, 'A');
+    await tocarNoBotao(tester, 'Salvar e corrigir');
+
+    // volta do resultado e das respostas para a correção
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+
+    expect(find.byType(CorrecaoScreen), findsOneWidget);
+    expect(find.text('1 de 2 alunos corrigidos'), findsOneWidget);
+    expect(find.text('Nota 3,33 · 1 de 3 acertos'), findsOneWidget);
   });
 
   testWidgets('sem alunos cadastrados, a correção manda cadastrar primeiro', (tester) async {
@@ -487,6 +566,7 @@ void main() {
     final api = ApiDeMentira();
     await abrirODetalheDoSimulado(tester, api);
     await tocar(tester, 'Corrigir alunos');
+    await escolherATurma(tester, '3o A');
     await tocar(tester, 'Bruno');
     expect(find.byType(RespostasScreen), findsOneWidget);
     expect(find.text('Questão 1 · MATEMÁTICA'), findsOneWidget);
@@ -513,6 +593,7 @@ void main() {
     final api = ApiDeMentira(marcadasDoBruno: {1: 'A', 2: 'B', 3: 'E'});
     await abrirODetalheDoSimulado(tester, api);
     await tocar(tester, 'Corrigir alunos');
+    await escolherATurma(tester, '3o A');
     await tocar(tester, 'Bruno');
 
     bool marcada(int q, String letra) => tester.widget<ChoiceChip>(find.byKey(ValueKey('q$q-$letra'))).selected;
@@ -532,6 +613,7 @@ void main() {
     final api = ApiDeMentira(marcadasDoBruno: {1: 'A', 2: 'B', 3: 'C'});
     await abrirODetalheDoSimulado(tester, api);
     await tocar(tester, 'Corrigir alunos');
+    await escolherATurma(tester, '3o A');
     await tocar(tester, 'Bruno');
 
     await marcar(tester, 2, 'B'); // desmarca
@@ -545,6 +627,7 @@ void main() {
     final api = ApiDeMentira();
     await abrirODetalheDoSimulado(tester, api);
     await tocar(tester, 'Corrigir alunos');
+    await escolherATurma(tester, '3o A');
     await tocar(tester, 'Bruno');
 
     await tocarNoBotao(tester, 'Salvar e corrigir');
@@ -557,6 +640,7 @@ void main() {
   testWidgets('simulado sem questões: a tela de respostas manda cadastrá-las', (tester) async {
     await abrirODetalheDoSimulado(tester, ApiDeMentira(comQuestoes: false));
     await tocar(tester, 'Corrigir alunos');
+    await escolherATurma(tester, '3o A');
 
     await tocar(tester, 'Bruno');
 

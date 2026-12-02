@@ -228,7 +228,7 @@ A lógica do padrão Facade será:
 
 **Por que valeu:** são quatro peças numa ordem que importa (primeiro o simulado, depois o aluno; se a ordem mudar, a recusa que aparece muda), e a rota não conhece nenhuma delas. A regra mudou de lugar sem mudar de comportamento: os testes de `test_respostas.py` só trocaram `service.` por `fachada.` na linha que chama, nenhum `assert` mudou, e os 105 testes continuam passando. Ficou diferente do plano acima em um ponto: o resultado não é gravado numa tabela, é calculado na hora (RN-24).
 
-**O que ficou de fora:** hoje a fachada tem um cliente só, a rota. O professor diz que ela vale mais quando há mais de um cliente; um segundo cliente natural seria o resultado da turma inteira num simulado, que não foi feito.
+**O segundo cliente:** no começo, a fachada tinha um cliente só, a rota do resultado. Depois veio a correção por turma: a tela mostra a turma inteira, com a nota de cada aluno (o boletim, em `respostas/boletim.py`). O boletim não refaz a conta: para cada aluno, ele pede `fachada.corrigir(...)`, a mesma chamada da rota do resultado. São dois clientes de verdade, como a rota e o totem da aula. Se a sequência da correção mudar, os dois acompanham sem mudar uma linha deles, e a nota do boletim e a do resultado nunca discordam, porque a conta mora num lugar só.
 
 🖊️ *Diário de decisões — Encontro 10 (Revisão e refatoração)*
 
@@ -408,7 +408,7 @@ A validação acontece nas duas pontas: o `validator` de cada campo antes de env
 1.  **Simulados** (menu): o campo no alto busca pela identificação, o `+` cria, e o detalhe edita e exclui. No formulário, o número da 1ª questão (como no caderno de prova) e a divisão de área (sem divisão, por faixas ou área única).
 2.  **Questões e gabarito** (no detalhe do simulado): lista as questões com a alternativa certa de cada uma. O `+` cadastra uma questão (componente curricular e alternativa certa em listas fechadas, conteúdo opcional), e o toque edita. Na questão nova, o componente pode ser **Herdar da divisão do simulado**: a API o descobre pela divisão (RN-25). O número da questão é atribuído pela API, e a questão não se exclui (RN-13).
 3.  **Turmas** (menu): o `+` cadastra, e o detalhe da turma edita, exclui e mostra os alunos, onde se adiciona, edita e exclui cada aluno.
-4.  **Corrigir alunos** (no detalhe do simulado): escolhe-se o aluno, de qualquer turma. A tela de respostas mostra uma linha por questão com as letras A a E; tocar na letra marca, e tocar de novo desmarca (a questão em branco conta como erro). **Salvar e corrigir** envia o gabarito do aluno de uma vez (`PUT`, que substitui o anterior) e abre o resultado.
+4.  **Corrigir alunos** (no detalhe do simulado): em cima, as turmas já corrigidas neste simulado (quantos de quantos alunos); no meio, a caixa suspensa **Corrigir uma turma**; embaixo, os alunos da turma escolhida, cada um com a nota ou *Sem respostas* (o boletim). O toque no aluno abre as respostas dele. A tela de respostas mostra uma linha por questão com as letras A a E; tocar na letra marca, e tocar de novo desmarca (a questão em branco conta como erro). **Salvar e corrigir** envia o gabarito do aluno de uma vez (`PUT`, que substitui o anterior) e abre o resultado.
 5.  **Resultado:** a nota (de 0 a 10), os acertos e os acertos por componente curricular (RN-20). Quem calcula é a API, e o app só mostra.
 
 ### ✅ Checklist das seis funcionalidades mínimas

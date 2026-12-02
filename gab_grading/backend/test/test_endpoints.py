@@ -185,3 +185,88 @@ def test_lancar_as_respostas_e_corrigir(cliente):
     assert resultado.status_code == 200
     assert resultado.json()["total_acertos"] == 1
     assert resultado.json()["nota"] == 5.0
+
+
+# --- a correcao por turma: as turmas corrigidas e o boletim ---------------------
+
+def preparar_turmas(cliente, quem):
+    """Um simulado de 2 questoes (A e B), a 3o A com Ana e Bruno, e a 3o B com Caio."""
+    simulado = criar_simulado(cliente, quem)
+    for letra in ["A", "B"]:
+        cliente.post(
+            f"/simulados/{simulado['id']}/questoes/",
+            json={"alternativa_correta": letra, "componente_curricular": "MATEMÁTICA"},
+            headers=quem,
+        )
+    alunos = {}
+    for turma_nome, nomes in [("3º A", ["Ana", "Bruno"]), ("3º B", ["Caio"])]:
+        turma = cliente.post("/turmas/", json={"nome": turma_nome}, headers=quem).json()
+        alunos[turma_nome] = turma
+        for nome in nomes:
+            aluno = cliente.post(f"/turmas/{turma['id']}/alunos/", json={"nome": nome}, headers=quem).json()
+            alunos[nome] = aluno
+    return simulado, alunos
+
+
+def lancar(cliente, quem, simulado, aluno, letras):
+    respostas = [{"numero_questao": i + 1, "alternativa": letra} for i, letra in enumerate(letras)]
+    cliente.put(
+        f"/simulados/{simulado['id']}/alunos/{aluno['id']}/respostas",
+        json={"respostas": respostas},
+        headers=quem,
+    )
+
+
+def test_so_aparece_a_turma_que_tem_aluno_corrigido_neste_simulado(cliente):
+    professor = entrar(cliente, "professor@exemplo.com")
+    simulado, alunos = preparar_turmas(cliente, professor)
+    lancar(cliente, professor, simulado, alunos["Ana"], ["A", "C"])
+
+    resposta = cliente.get(f"/simulados/{simulado['id']}/turmas/", headers=professor)
+
+    assert resposta.status_code == 200
+    # a 3o B nao tem ninguem corrigido: nao aparece
+    assert resposta.json() == [{"id": alunos["3º A"]["id"], "nome": "3º A", "corrigidos": 1, "total": 2}]
+
+
+def test_respostas_de_outro_simulado_nao_contam(cliente):
+    professor = entrar(cliente, "professor@exemplo.com")
+    simulado, alunos = preparar_turmas(cliente, professor)
+    outro = criar_simulado(cliente, professor, {"identificacao": "Outro simulado", "data_aplicacao": "2026-11-20"})
+    cliente.post(
+        f"/simulados/{outro['id']}/questoes/",
+        json={"alternativa_correta": "A", "componente_curricular": "MATEMÁTICA"},
+        headers=professor,
+    )
+    lancar(cliente, professor, outro, alunos["Ana"], ["A"])
+
+    assert cliente.get(f"/simulados/{simulado['id']}/turmas/", headers=professor).json() == []
+
+
+def test_o_boletim_da_a_nota_de_quem_respondeu_e_null_para_quem_nao(cliente):
+    professor = entrar(cliente, "professor@exemplo.com")
+    simulado, alunos = preparar_turmas(cliente, professor)
+    lancar(cliente, professor, simulado, alunos["Ana"], ["A", "C"])
+
+    resposta = cliente.get(
+        f"/simulados/{simulado['id']}/turmas/{alunos['3º A']['id']}/boletim", headers=professor
+    )
+
+    assert resposta.status_code == 200
+    ana, bruno = resposta.json()
+    assert ana["nome"] == "Ana"
+    assert ana["resultado"]["total_acertos"] == 1
+    assert ana["resultado"]["nota"] == 5.0
+    assert bruno == {"aluno_id": alunos["Bruno"]["id"], "nome": "Bruno", "resultado": None}
+
+
+def test_o_boletim_e_as_turmas_corrigidas_de_outra_pessoa_dao_404(cliente):
+    professor = entrar(cliente, "professor@exemplo.com")
+    intrusa = entrar(cliente, "intrusa@exemplo.com")
+    simulado, alunos = preparar_turmas(cliente, professor)
+
+    turmas = cliente.get(f"/simulados/{simulado['id']}/turmas/", headers=intrusa)
+    boletim = cliente.get(f"/simulados/{simulado['id']}/turmas/{alunos['3º A']['id']}/boletim", headers=intrusa)
+
+    assert turmas.status_code == 404
+    assert boletim.status_code == 404
