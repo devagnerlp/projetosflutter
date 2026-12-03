@@ -12,7 +12,10 @@ class LoginScreen extends StatefulWidget {
   State<LoginScreen> createState() => _LoginScreenState();
 }
 
+// O State guarda o que muda na tela (o que foi digitado, se está carregando,
+// a frase de erro). Cada setState redesenha a tela com os valores novos.
 class _LoginScreenState extends State<LoginScreen> {
+  // Os controllers guardam o texto de cada campo; a tela lê com .text.
   final email = TextEditingController();
   final senha = TextEditingController();
   bool carregando = false;
@@ -24,6 +27,8 @@ class _LoginScreenState extends State<LoginScreen> {
       erro = null;
     });
     try {
+      // context.read pega a sessão que está no topo do app (o Provider do
+      // main.dart) sem ficar observando: é para chamar, e não para mostrar.
       await context.read<SessaoService>().entrar(email.text, senha.text);
     } on ErroDeLogin catch (e) {
       setState(() {
@@ -32,10 +37,13 @@ class _LoginScreenState extends State<LoginScreen> {
       });
       return;
     }
+    // A tela pode ter fechado durante o await: sem ela, não há o que navegar.
     if (!mounted) return;
+    // pushReplacementNamed troca o login pelo início: o voltar não leva ao login.
     Navigator.pushReplacementNamed(context, AppRoutes.inicio);
   }
 
+  // Quando a tela sai de vez, os controllers são descartados (liberam memória).
   @override
   void dispose() {
     email.dispose();
@@ -98,6 +106,8 @@ class _LoginScreenState extends State<LoginScreen> {
                   children: [
                     Expanded(
                       child: TextButton(
+                        // Ainda não faz nada: recuperar a senha (por e-mail)
+                        // ficou fora do escopo do projeto. É o link do protótipo.
                         onPressed: () {},
                         child: const Text('Esqueci a senha'),
                       ),

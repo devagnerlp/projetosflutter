@@ -28,9 +28,11 @@ class SessaoService extends ChangeNotifier {
 
   final UsuarioRepository repositorio;
   final TokenRepository tokens;
+  // O ? diz que pode ser null: sem ninguém logado, não há token nem usuário.
   String? token;
   Usuario? usuario;
 
+  // Um getter: lido como um campo (sessao.logado), mas calculado na hora.
   bool get logado => token != null;
 
   Future<void> entrar(String email, String senha) async {
@@ -52,7 +54,10 @@ class SessaoService extends ChangeNotifier {
     }
     token = recebido;
     usuario = quem;
+    // Guarda o token no aparelho, para a sessão sobreviver ao F5.
     await tokens.salvar(recebido);
+    // Avisa quem observa a sessão (context.watch): a RotaProtegida se
+    // redesenha e troca o login pela tela.
     notifyListeners();
   }
 
