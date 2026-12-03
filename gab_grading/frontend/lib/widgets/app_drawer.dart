@@ -28,7 +28,7 @@ class AppDrawer extends StatelessWidget {
             onTap: () => Navigator.pushReplacementNamed(context, AppRoutes.inicio),
           ),
           ListTile(
-            leading: const Icon(Icons.menu_book),
+            leading: const Icon(Icons.assignment_turned_in_outlined),
             title: const Text('Simulados'),
             onTap: () => Navigator.pushReplacementNamed(context, AppRoutes.simulados),
           ),

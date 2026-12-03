@@ -26,14 +26,21 @@ class Logotipo extends StatelessWidget {
           child: Icon(Icons.checklist_rtl, color: Colors.white, size: tamanho * 0.6),
         ),
         SizedBox(width: tamanho * 0.3),
-        // Text.rich junta pedaços de texto com estilos diferentes numa linha só.
-        Text.rich(
-          TextSpan(
-            style: TextStyle(fontSize: tamanho * 0.6, fontWeight: FontWeight.bold, color: Cores.marinho),
-            children: const [
-              TextSpan(text: 'Gab'),
-              TextSpan(text: 'Grading', style: TextStyle(color: Cores.verde)),
-            ],
+        // Flexible + FittedBox: numa tela estreita, o nome encolhe para caber, em
+        // vez de passar da borda. Text.rich junta pedaços de texto com estilos
+        // diferentes numa linha só.
+        Flexible(
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text.rich(
+              TextSpan(
+                style: TextStyle(fontSize: tamanho * 0.6, fontWeight: FontWeight.bold, color: Cores.marinho),
+                children: const [
+                  TextSpan(text: 'Gab'),
+                  TextSpan(text: 'Grading', style: TextStyle(color: Cores.verde)),
+                ],
+              ),
+            ),
           ),
         ),
       ],
