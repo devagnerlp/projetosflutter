@@ -3,7 +3,13 @@ from sqlalchemy.orm import relationship
 from ..database import Base
 
 class Usuario(Base):
-    
+    """A TABELA que vira linha no banco: a conta de quem usa o sistema.
+
+    A senha nao e' guardada: so' o hash dela (senha_hash). O unique=True do
+    e-mail faz o proprio banco recusar duas contas com o mesmo e-mail, e o
+    index=True deixa rapida a busca por e-mail que o login faz.
+    """
+
     __tablename__ = "usuarios"
 
     id = Column(Integer, primary_key=True, index=True)
