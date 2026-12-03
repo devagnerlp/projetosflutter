@@ -21,6 +21,8 @@ def calcular_resultado(gabarito, marcadas):
     por_componente = {}
     total_acertos = 0
     for numero, correta, componente in sorted(gabarito, key=lambda q: q[0]):
+        # setdefault: pega os contadores do componente, e cria zerados se e' a
+        # primeira questao dele.
         contadores = por_componente.setdefault(componente, {"acertos": 0, "total": 0})
         contadores["total"] += 1
         if marcadas.get(numero) == correta:
