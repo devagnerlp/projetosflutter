@@ -137,7 +137,7 @@ class _SimuladoScreenState extends State<SimuladoScreen> {
           return ListView(
             children: [
               ListTile(
-                leading: const Icon(Icons.menu_book),
+                leading: const Icon(Icons.assignment_turned_in_outlined),
                 title: const Text('Identificação'),
                 subtitle: Text(simulado.identificacao),
               ),

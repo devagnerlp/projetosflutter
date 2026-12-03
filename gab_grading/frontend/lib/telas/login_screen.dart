@@ -3,6 +3,8 @@ import 'package:provider/provider.dart';
 
 import '../routes.dart';
 import '../services/sessao_service.dart';
+import '../tema.dart';
+import '../widgets/logotipo.dart';
 
 // A camada de apresentação: recebe o clique, pede ao service e mostra a resposta.
 class LoginScreen extends StatefulWidget {
@@ -20,6 +22,8 @@ class _LoginScreenState extends State<LoginScreen> {
   final senha = TextEditingController();
   bool carregando = false;
   String? erro;
+  // O olho do campo da senha: false esconde (os pontinhos), true mostra.
+  bool senhaVisivel = false;
 
   Future<void> entrar() async {
     setState(() {
@@ -53,74 +57,95 @@ class _LoginScreenState extends State<LoginScreen> {
 
   @override
   Widget build(BuildContext context) {
+    // Sem barra de cima: como no protótipo, o logotipo abre a tela.
     return Scaffold(
-      appBar: AppBar(title: const Text('GabGrading')),
       body: Center(
         child: SingleChildScrollView(
           child: Container(
-            constraints: const BoxConstraints(maxWidth: 400),
+            constraints: const BoxConstraints(maxWidth: 420),
             padding: const EdgeInsets.all(24),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                const Icon(Icons.local_library, size: 72),
-                const SizedBox(height: 8),
+                const Align(alignment: Alignment.centerLeft, child: Logotipo(tamanho: 52)),
+                const SizedBox(height: 12),
                 const Text(
-                  'Entrar',
-                  textAlign: TextAlign.center,
-                  style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold),
+                  'Gerencie simulados e gabaritos com simplicidade.',
+                  style: TextStyle(fontSize: 16, color: Colors.black54),
                 ),
                 const SizedBox(height: 24),
-                TextField(
-                  controller: email,
-                  decoration: const InputDecoration(
-                    labelText: 'E-mail',
-                    border: OutlineInputBorder(),
-                  ),
-                  keyboardType: TextInputType.emailAddress,
-                ),
-                const SizedBox(height: 16),
-                TextField(
-                  controller: senha,
-                  decoration: const InputDecoration(
-                    labelText: 'Senha',
-                    border: OutlineInputBorder(),
-                  ),
-                  obscureText: true,
-                ),
-                if (erro != null) ...[
-                  const SizedBox(height: 16),
-                  Text(
-                    erro!,
-                    textAlign: TextAlign.center,
-                    style: const TextStyle(color: Colors.red),
-                  ),
-                ],
-                const SizedBox(height: 24),
-                ElevatedButton(
-                  onPressed: carregando ? null : entrar,
-                  child: Text(carregando ? 'Entrando...' : 'Entrar'),
-                ),
-                const SizedBox(height: 8),
-                Row(
-                  children: [
-                    Expanded(
-                      child: TextButton(
-                        // Ainda não faz nada: recuperar a senha (por e-mail)
-                        // ficou fora do escopo do projeto. É o link do protótipo.
-                        onPressed: () {},
-                        child: const Text('Esqueci a senha'),
-                      ),
+                // O cartão com os campos e os botões.
+                Card(
+                  color: Cores.cartao,
+                  child: Padding(
+                    padding: const EdgeInsets.all(20),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        TextField(
+                          controller: email,
+                          decoration: const InputDecoration(
+                            labelText: 'E-mail',
+                            prefixIcon: Icon(Icons.mail_outline),
+                          ),
+                          keyboardType: TextInputType.emailAddress,
+                        ),
+                        const SizedBox(height: 16),
+                        TextField(
+                          controller: senha,
+                          decoration: InputDecoration(
+                            labelText: 'Senha',
+                            prefixIcon: const Icon(Icons.lock_outline),
+                            // O olho troca o senhaVisivel; o setState redesenha o
+                            // campo, que passa a mostrar (ou esconder) a senha.
+                            suffixIcon: IconButton(
+                              tooltip: senhaVisivel ? 'Esconder a senha' : 'Mostrar a senha',
+                              icon: Icon(senhaVisivel ? Icons.visibility_off : Icons.visibility),
+                              onPressed: () => setState(() => senhaVisivel = !senhaVisivel),
+                            ),
+                          ),
+                          obscureText: !senhaVisivel,
+                          // O Enter na senha já entra.
+                          onSubmitted: (_) => carregando ? null : entrar(),
+                        ),
+                        if (erro != null) ...[
+                          const SizedBox(height: 16),
+                          Text(
+                            erro!,
+                            textAlign: TextAlign.center,
+                            style: const TextStyle(color: Colors.red),
+                          ),
+                        ],
+                        const SizedBox(height: 20),
+                        ElevatedButton.icon(
+                          onPressed: carregando ? null : entrar,
+                          icon: const Icon(Icons.login),
+                          label: Text(carregando ? 'Entrando...' : 'Entrar'),
+                        ),
+                        const SizedBox(height: 8),
+                        Row(
+                          children: [
+                            Expanded(
+                              child: TextButton(
+                                // Ainda não faz nada: recuperar a senha (por e-mail)
+                                // ficou fora do escopo do projeto. É o link do protótipo.
+                                onPressed: () {},
+                                child: const Text('Esqueci a senha'),
+                              ),
+                            ),
+                            Expanded(
+                              child: TextButton(
+                                onPressed: () {
+                                  Navigator.pushNamed(context, AppRoutes.cadastro);
+                                },
+                                child: const Text('Criar uma conta'),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ],
                     ),
-                    Expanded(
-                      child: TextButton(
-                        onPressed: () {
-                          Navigator.pushNamed(context, AppRoutes.cadastro);
-                        },
-                        child: const Text('Criar uma conta'),
-                      ),
-                    ),
-                  ],
+                  ),
                 ),
               ],
             ),

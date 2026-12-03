@@ -1,11 +1,11 @@
 {
-    "name": "frontend",
-    "short_name": "frontend",
+    "name": "GabGrading",
+    "short_name": "GabGrading",
     "start_url": ".",
     "display": "standalone",
-    "background_color": "#0175C2",
-    "theme_color": "#0175C2",
-    "description": "A new Flutter project.",
+    "background_color": "#F3F6FB",
+    "theme_color": "#34628F",
+    "description": "Correção de simulados e gabaritos.",
     "orientation": "portrait-primary",
     "prefer_related_applications": false,
     "icons": [

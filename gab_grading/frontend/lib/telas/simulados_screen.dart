@@ -157,7 +157,7 @@ class _SimuladosScreenState extends State<SimuladosScreen> {
           itemBuilder: (context, i) {
             final simulado = lista[i];
             return ListTile(
-              leading: const Icon(Icons.menu_book),
+              leading: const Icon(Icons.assignment_turned_in_outlined),
               title: Text(simulado.identificacao),
               subtitle: Text(simulado.dataFormatada),
               trailing: const Icon(Icons.chevron_right),
