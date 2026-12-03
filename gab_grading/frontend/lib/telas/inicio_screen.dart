@@ -11,6 +11,9 @@ class InicioScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // context.watch (dentro do build) observa a sessão: se ela mudar, a tela
+    // se redesenha. O ! diz que o usuário não é null aqui: a RotaProtegida só
+    // abre esta tela com alguém logado.
     final usuario = context.watch<SessaoService>().usuario!;
     return Scaffold(
       appBar: AppBar(title: const Text('Início')),

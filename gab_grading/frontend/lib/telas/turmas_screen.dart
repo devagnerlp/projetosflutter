@@ -17,6 +17,8 @@ class TurmasScreen extends StatefulWidget {
 }
 
 class _TurmasScreenState extends State<TurmasScreen> {
+  // O pedido à API. O late diz que ele recebe valor depois (no initState), mas
+  // antes de ser usado. Nasce uma vez, e só o pedirDeNovo o refaz.
   late Future<List<Turma>> turmas;
 
   @override
@@ -52,6 +54,8 @@ class _TurmasScreenState extends State<TurmasScreen> {
                 title: Text(turma.nome),
                 trailing: const Icon(Icons.chevron_right),
                 onTap: () async {
+                  // O await espera o detalhe fechar e recebe o que ele mandou no
+                  // Navigator.pop(context, true): true quer dizer que algo mudou.
                   final mudou = await Navigator.pushNamed(context, AppRoutes.turma, arguments: turma.id);
                   if (mudou == true) {
                     pedirDeNovo();

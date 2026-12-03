@@ -34,6 +34,7 @@ class _QuestoesScreenState extends State<QuestoesScreen> {
   }
 
   // Abre o formulário (sem questão, cria; com ela, edita) e, se salvou, pede de novo.
+  // Os colchetes fazem a questão ser opcional: abrirFormulario() cria.
   Future<void> abrirFormulario([Questao? questao]) async {
     final salvou = await Navigator.pushNamed(
       context,

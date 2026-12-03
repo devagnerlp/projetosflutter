@@ -20,6 +20,8 @@ class AppDrawer extends StatelessWidget {
             accountName: Text(usuario.nome),
             accountEmail: Text(usuario.email),
           ),
+          // pushReplacementNamed troca a tela de agora pela escolhida, sem
+          // empilhar: o voltar não percorre as telas do menu.
           ListTile(
             leading: const Icon(Icons.home),
             title: const Text('Início'),
@@ -47,6 +49,8 @@ class AppDrawer extends StatelessWidget {
             onTap: () async {
               await context.read<SessaoService>().sair();
               if (!context.mounted) return;
+              // Abre o login e tira todas as telas da pilha ((rota) => false):
+              // depois de sair, o voltar não reabre nada de quem saiu.
               Navigator.pushNamedAndRemoveUntil(
                 context,
                 AppRoutes.login,

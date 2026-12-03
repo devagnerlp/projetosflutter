@@ -80,6 +80,7 @@ class _ResultadoScreenState extends State<ResultadoScreen> {
                         ],
                       ),
                       const SizedBox(height: 4),
+                      // A barra vai de 0 a 1: a fração de acertos do componente.
                       LinearProgressIndicator(value: item.total == 0 ? 0 : item.acertos / item.total),
                     ],
                   ),

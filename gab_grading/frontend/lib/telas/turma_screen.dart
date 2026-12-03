@@ -41,6 +41,7 @@ class _TurmaScreenState extends State<TurmaScreen> {
   Future<void> editar(Turma turma) async {
     final salvou = await Navigator.pushNamed(context, AppRoutes.turmaFormulario, arguments: turma);
     if (salvou == true && mounted) {
+      // Salvou: esta tela também fecha com true, e a lista de turmas pede de novo.
       Navigator.pop(context, true);
     }
   }
@@ -116,6 +117,9 @@ class _TurmaScreenState extends State<TurmaScreen> {
                   ),
                 ],
               ),
+              // O if e o for dentro da lista de filhos: o if só põe os widgets
+              // quando há erro (o ... espalha a lista entre os outros filhos), e o
+              // for põe um ListTile por aluno.
               if (erro != null) ...[
                 const SizedBox(height: 16),
                 Text(erro!, textAlign: TextAlign.center, style: const TextStyle(color: Colors.red)),
