@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 //
 // O `pedido` vem de fora e nasce UMA vez, no initState da tela: criado aqui
 // dentro, sairia de novo a cada redesenho.
+// O <T> é o tipo dos dados: cada tela diz o seu (EstadosDaTela<List<Turma>>).
 class EstadosDaTela<T> extends StatelessWidget {
   const EstadosDaTela({
     super.key,
@@ -29,6 +30,8 @@ class EstadosDaTela<T> extends StatelessWidget {
   final String? mensagemVazia;
   final bool Function(T dados)? estaVazio;
 
+  // O FutureBuilder espera o pedido e roda o builder de novo quando ele termina.
+  // O snapshot é a foto do pedido agora: ainda esperando, com erro ou com dados.
   @override
   Widget build(BuildContext context) {
     return FutureBuilder<T>(

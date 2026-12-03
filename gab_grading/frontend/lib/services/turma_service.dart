@@ -12,8 +12,11 @@ class TurmaService {
   final TurmaRepository repositorio;
   final SessaoService sessao;
 
+  // O _ na frente deixa o nome privado a este arquivo. O ! diz que o token não é
+  // null: só se chega às turmas com sessão.
   String get _token => sessao.token!;
 
+  // O => é uma função de uma linha só: devolve o que vem depois dele.
   Future<List<Turma>> listar() => traduzir(() => repositorio.listar(_token));
 
   Future<Turma> buscar(int id) => traduzir(() => repositorio.buscar(_token, id));
