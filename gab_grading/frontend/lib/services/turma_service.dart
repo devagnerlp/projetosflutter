@@ -44,16 +44,4 @@ class TurmaService {
       return (turma: turma, alunos: alunos);
     });
   }
-
-  // Todas as turmas, cada uma com os seus alunos: a tela de correção usa para
-  // escolher quem corrigir.
-  Future<List<({Turma turma, List<Aluno> alunos})>> turmasComAlunos() {
-    return traduzir(() async {
-      final turmas = await repositorio.listar(_token);
-      return [
-        for (final turma in turmas)
-          (turma: turma, alunos: await repositorio.listarAlunos(_token, turma.id)),
-      ];
-    });
-  }
 }

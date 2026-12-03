@@ -749,16 +749,4 @@ void main() {
       throwsA(isA<ErroDeApi>().having((e) => e.mensagem, 'mensagem', semApi)),
     );
   });
-
-  test('o service da turma junta cada turma com os alunos dela', () async {
-    final sessao = sessaoDeMentira();
-    await sessao.entrar('ana@biblioteca.com', 'segredo123');
-    final servico = TurmaService(TurmaRepository(cliente: ApiDeMentira().cliente), sessao);
-
-    final turmas = await servico.turmasComAlunos();
-
-    expect(turmas, hasLength(1));
-    expect(turmas.single.turma.nome, '3o A');
-    expect(turmas.single.alunos.map((a) => a.nome), ['Bruno', 'Carla']);
-  });
 }
