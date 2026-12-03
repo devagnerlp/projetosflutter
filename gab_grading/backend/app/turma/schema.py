@@ -16,6 +16,10 @@ def nome_legivel(nome):
     return nome
 
 
+# O @field_validator("nome") roda a funcao depois de o Pydantic conferir o
+# tipo: o que ela devolve vira o valor do campo (o nome sem os espacos das
+# pontas), e o ValueError que ela levanta vira 422, com a frase. O alunos/schemas.py
+# usa as mesmas regras do nome.
 class TurmaCriar(BaseModel):          # ENTRA no cadastro
     nome: str = Field(max_length=NOME_MAXIMO, description="Nome da turma, ex.: 3o ano A")
     # usuario_id NAO entra aqui: e' posse, e vem do token de quem esta logado.
