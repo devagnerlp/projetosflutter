@@ -1,3 +1,7 @@
+// O nome de cada tela, num lugar só. As telas navegam por estes nomes
+// (Navigator.pushNamed(context, AppRoutes.simulados)), e o main.dart diz qual
+// tela cada nome monta. Errar um nome digitado vira erro de compilação, e não
+// uma tela que não abre.
 class AppRoutes {
   static const login = '/login';
   static const cadastro = '/cadastro';
@@ -11,7 +15,7 @@ class AppRoutes {
   static const turma = '/turma'; // o detalhe de UMA turma, com os alunos
   static const turmaFormulario = '/turma-formulario'; // criar ou editar uma turma
   static const alunoFormulario = '/aluno-formulario'; // criar ou editar um aluno
-  static const correcao = '/correcao'; // escolher o aluno a corrigir
+  static const correcao = '/correcao'; // corrigir o simulado, turma por turma
   static const respostas = '/respostas'; // lançar as respostas de um aluno
   static const resultado = '/resultado'; // a nota de um aluno
   static const perfil = '/perfil';

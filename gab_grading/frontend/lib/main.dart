@@ -48,6 +48,10 @@ Future<void> main() async {
   // Os services pegam o token na sessão: nascem com ela na mão.
   runApp(
     MultiProvider(
+      // A sessão é um ChangeNotifier: quando ela muda (entrou, saiu), avisa, e
+      // as telas que a observam (context.watch) se redesenham. Os services não
+      // mudam nunca, por isso entram num Provider simples. O .value entrega um
+      // objeto que já existe, em vez de criar um novo.
       providers: [
         ChangeNotifierProvider.value(value: sessao),
         Provider.value(value: SimuladoService(SimuladoRepository(), sessao)),
@@ -77,13 +81,18 @@ class GabGradingApp extends StatelessWidget {
       title: 'GabGrading',
       debugShowCheckedModeBanner: false,
       theme: ThemeData(colorSchemeSeed: Colors.indigo),
+      // O app abre no início; sem sessão, a RotaProtegida mostra o login.
       initialRoute: AppRoutes.inicio,
+      // O mapa de rotas: cada nome (AppRoutes) diz qual tela montar. O
+      // Navigator.pushNamed(context, AppRoutes.simulado, arguments: id) procura
+      // o nome aqui, e a tela lê o que veio em settings.arguments.
       routes: {
         AppRoutes.login: (context) => const LoginScreen(),
         AppRoutes.cadastro: (context) => const CadastroScreen(),
         AppRoutes.inicio: (context) => const RotaProtegida(tela: InicioScreen()),
         AppRoutes.simulados: (context) => const RotaProtegida(tela: SimuladosScreen()),
-        // O detalhe: a rota entrega à tela o id que veio nos arguments.
+        // O detalhe: a rota entrega à tela o id que veio nos arguments. O `as
+        // int?` diz ao Dart o tipo do que veio (pode ser null, depois de um F5).
         AppRoutes.simulado: (context) => RotaProtegida(
           tela: SimuladoScreen(id: ModalRoute.of(context)!.settings.arguments as int?),
         ),
@@ -98,6 +107,8 @@ class GabGradingApp extends StatelessWidget {
           (simuladoId) => QuestoesScreen(simuladoId: simuladoId),
           const SimuladosScreen(),
         ),
+        // ({int simuladoId, Questao? questao}) é um record: dois valores com
+        // nome, levados juntos nos arguments, sem precisar criar uma classe.
         AppRoutes.questaoFormulario: (context) => _comArgumentos<({int simuladoId, Questao? questao})>(
           context,
           (args) => QuestaoFormularioScreen(simuladoId: args.simuladoId, questao: args.questao),
