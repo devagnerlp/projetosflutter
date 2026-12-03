@@ -12,6 +12,7 @@ import 'repositories/token_repository.dart';
 import 'repositories/turma_repository.dart';
 import 'repositories/usuario_repository.dart';
 import 'routes.dart';
+import 'tema.dart';
 import 'telas/aluno_formulario_screen.dart';
 import 'telas/cadastro_screen.dart';
 import 'telas/correcao_screen.dart';
@@ -80,7 +81,8 @@ class GabGradingApp extends StatelessWidget {
     return MaterialApp(
       title: 'GabGrading',
       debugShowCheckedModeBanner: false,
-      theme: ThemeData(colorSchemeSeed: Colors.indigo),
+      // As cores e o jeito dos componentes moram no tema.dart.
+      theme: temaGabGrading,
       // O app abre no início; sem sessão, a RotaProtegida mostra o login.
       initialRoute: AppRoutes.inicio,
       // O mapa de rotas: cada nome (AppRoutes) diz qual tela montar. O
