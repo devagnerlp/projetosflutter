@@ -5,7 +5,6 @@ from .models import AlternativaCorreta, Disciplina
 
 def _conteudo_legivel(conteudo):
     # Conteúdo é opcional (RN10 só exige numero_questao e alternativa_correta e componente_curricular), mas se vier preenchido, não pode ser só espaço em branco.
-    # mas se vier preenchido, nao pode ser só espaco em branco.
     if conteudo is not None and len(conteudo.strip()) == 0:
         raise ValueError("O conteúdo, se enviado, não pode ser vazio")
     return conteudo.strip() if conteudo else conteudo

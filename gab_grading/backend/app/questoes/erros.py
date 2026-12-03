@@ -1,5 +1,5 @@
 class ErroDeQuestao(Exception):
-    """Qualquer recusa sobre uma questao. Quem traduz para HTTP e o controller."""
+    """Qualquer recusa sobre uma questao. Quem traduz para HTTP e' o main.py."""
 
 
 class QuestaoNaoEncontrada(ErroDeQuestao):

@@ -8,7 +8,8 @@ from . import service
 from .schemas import QuestaoAtualizar, QuestaoCriar, QuestaoPublica
 
 # A porta continua no router: nenhuma rota roda sem token. simulado_id vem
-# do caminho -- Questão nunca existe fora de um simulado (RN11).
+# do caminho -- Questão nunca existe fora de um simulado (RN11). O {simulado_id}
+# do prefix vira o parametro simulado_id de cada rota.
 router = APIRouter(
     prefix="/simulados/{simulado_id}/questoes",
     tags=["Questoes"],
