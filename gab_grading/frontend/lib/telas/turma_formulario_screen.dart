@@ -19,6 +19,7 @@ class TurmaFormularioScreen extends StatefulWidget {
 }
 
 class _TurmaFormularioScreenState extends State<TurmaFormularioScreen> {
+  // A chave do Form: o salvar a usa para conferir todos os campos de uma vez.
   final chave = GlobalKey<FormState>();
   final nome = TextEditingController();
   bool salvando = false;
@@ -27,6 +28,7 @@ class _TurmaFormularioScreenState extends State<TurmaFormularioScreen> {
   @override
   void initState() {
     super.initState();
+    // ?. lê o nome só se há turma (senão dá null), e o ?? troca o null por ''.
     nome.text = widget.turma?.nome ?? '';
   }
 

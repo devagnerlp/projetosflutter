@@ -41,6 +41,7 @@ class _CadastroScreenState extends State<CadastroScreen> {
     }
     if (!mounted) return;
     avisar(context, 'Conta criada. Bem-vindo!');
+    // A conta nova já entrou: abre o início e tira o login e o cadastro da pilha.
     Navigator.pushNamedAndRemoveUntil(
       context,
       AppRoutes.inicio,

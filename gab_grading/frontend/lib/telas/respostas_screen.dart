@@ -11,6 +11,8 @@ import '../services/traducao.dart';
 import '../widgets/estados_da_tela.dart';
 import '../widgets/aviso.dart';
 
+// typedef dá um nome curto ao tipo: as questões do simulado e o que o aluno já
+// tinha marcado (número da questão -> letra), que a tela pede juntos.
 typedef GabaritoDoAluno = ({List<Questao> questoes, Map<int, String> marcadas});
 
 // O gabarito de um aluno em um simulado: uma linha por questão, com as letras A
@@ -103,6 +105,8 @@ class _RespostasScreenState extends State<RespostasScreen> {
         estaVazio: (dados) => dados.questoes.isEmpty,
         mensagemVazia: 'Este simulado ainda não tem questões. Cadastre as questões primeiro.',
         construir: (context, dados) {
+          // ??= só atribui se escolhas ainda é null: a cópia do que veio da API
+          // é feita uma vez, e as marcações da tela não se perdem a cada redesenho.
           escolhas ??= {...dados.marcadas};
           return Column(
             children: [
@@ -126,6 +130,7 @@ class _RespostasScreenState extends State<RespostasScreen> {
                                 spacing: 8,
                                 children: [
                                   for (final letra in alternativas)
+                                    // Um chip por letra; selected diz se ele aparece marcado.
                                     ChoiceChip(
                                       key: ValueKey('q${questao.numero}-$letra'),
                                       label: Text(letra),
@@ -160,6 +165,8 @@ class _RespostasScreenState extends State<RespostasScreen> {
                       const SizedBox(height: 8),
                     ],
                     ElevatedButton.icon(
+                      // onPressed null desliga o botão: não sai um segundo pedido
+                      // enquanto o primeiro ainda está salvando.
                       onPressed: salvando ? null : salvarECorrigir,
                       icon: const Icon(Icons.fact_check),
                       label: Text(salvando ? 'Salvando...' : 'Salvar e corrigir'),
