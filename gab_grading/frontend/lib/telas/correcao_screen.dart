@@ -86,9 +86,6 @@ class _CorrecaoScreenState extends State<CorrecaoScreen> {
     pedirDeNovo();
   }
 
-  // A nota como a pessoa lê, com vírgula, como na tela do resultado.
-  String escreverNota(double nota) => nota.toStringAsFixed(2).replaceAll('.', ',');
-
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -177,7 +174,7 @@ class _CorrecaoScreenState extends State<CorrecaoScreen> {
                 subtitle: Text(
                   linha.resultado == null
                       ? 'Sem respostas'
-                      : 'Nota ${escreverNota(linha.resultado!.nota)} · '
+                      : 'Nota ${linha.resultado!.notaEscrita} · '
                           '${linha.resultado!.totalAcertos} de ${linha.resultado!.totalQuestoes} acertos',
                 ),
                 trailing: const Icon(Icons.chevron_right),

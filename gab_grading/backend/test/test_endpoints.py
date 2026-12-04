@@ -185,6 +185,11 @@ def test_lancar_as_respostas_e_corrigir(cliente):
     assert resultado.status_code == 200
     assert resultado.json()["total_acertos"] == 1
     assert resultado.json()["nota"] == 5.0
+    # Questao por questao: a 1 certa, a 2 errada (marcou C, a certa era B).
+    assert [(q["numero_questao"], q["marcada"], q["acertou"]) for q in resultado.json()["questoes"]] == [
+        (1, "A", True),
+        (2, "C", False),
+    ]
 
 
 # --- a correcao por turma: as turmas corrigidas e o boletim ---------------------

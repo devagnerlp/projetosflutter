@@ -73,12 +73,42 @@ def test_resposta_de_questao_que_nao_existe_no_gabarito_e_ignorada():
     assert resultado["total_acertos"] == 4
 
 
+# --- questao por questao: o que o app usa para pintar cada questao -----------
+
+def test_questao_certa_vem_marcada_como_acerto():
+    questoes = calcular_resultado(GABARITO, {1: "A"})["questoes"]
+
+    assert questoes[0] == {"numero_questao": 1, "correta": "A", "marcada": "A", "acertou": True}
+
+
+def test_questao_errada_traz_a_marcada_e_a_certa():
+    questoes = calcular_resultado(GABARITO, {2: "E"})["questoes"]
+
+    assert questoes[1] == {"numero_questao": 2, "correta": "B", "marcada": "E", "acertou": False}
+
+
+def test_questao_em_branco_vem_sem_marcada_e_como_erro():
+    questoes = calcular_resultado(GABARITO, {})["questoes"]
+
+    assert questoes[2] == {"numero_questao": 3, "correta": "C", "marcada": None, "acertou": False}
+
+
+def test_a_lista_tem_uma_questao_por_numero_em_ordem():
+    # O gabarito chega fora de ordem; a lista sai em ordem de numero.
+    gabarito = [(3, "C", "MATEMATICA"), (1, "A", "MATEMATICA"), (2, "B", "MATEMATICA")]
+
+    questoes = calcular_resultado(gabarito, {})["questoes"]
+
+    assert [q["numero_questao"] for q in questoes] == [1, 2, 3]
+
+
 def test_simulado_sem_questoes_da_nota_zero_sem_dividir_por_zero():
     resultado = calcular_resultado([], {})
 
     assert resultado["total_questoes"] == 0
     assert resultado["nota"] == 0
     assert resultado["acertos_por_componente"] == []
+    assert resultado["questoes"] == []
 
 
 @pytest.mark.parametrize("acertos, nota", [(0, 0), (1, 2.5), (2, 5), (3, 7.5), (4, 10)])

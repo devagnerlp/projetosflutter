@@ -17,6 +17,13 @@ class RespostaPublica(BaseModel):     # SAI: o que o aluno marcou
     alternativa_escolhida: AlternativaCorreta
 
 
+class CorrecaoDaQuestao(BaseModel):  # SAI: uma questao corrigida
+    numero_questao: int
+    correta: AlternativaCorreta
+    marcada: AlternativaCorreta | None  # None: o aluno deixou em branco
+    acertou: bool
+
+
 class AcertosPorComponente(BaseModel):
     componente: Disciplina
     acertos: int
@@ -30,6 +37,7 @@ class ResultadoPublico(BaseModel):    # SAI: a correcao
     total_acertos: int
     nota: float                       # de 0 a 10
     acertos_por_componente: list[AcertosPorComponente]  # RN-20
+    questoes: list[CorrecaoDaQuestao]  # questao por questao, em ordem de numero
 
 
 class TurmaCorrigida(BaseModel):      # SAI: uma turma ja' corrigida no simulado
