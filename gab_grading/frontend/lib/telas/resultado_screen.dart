@@ -33,9 +33,6 @@ class _ResultadoScreenState extends State<ResultadoScreen> {
     });
   }
 
-  // A nota como a pessoa lê, com vírgula: 6,67.
-  String escreverNota(double nota) => nota.toStringAsFixed(2).replaceAll('.', ',');
-
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -55,7 +52,7 @@ class _ResultadoScreenState extends State<ResultadoScreen> {
                     children: [
                       const Text('Nota'),
                       Text(
-                        escreverNota(resultado.nota),
+                        resultado.notaEscrita,
                         style: const TextStyle(fontSize: 48, fontWeight: FontWeight.bold),
                       ),
                       Text('${resultado.totalAcertos} de ${resultado.totalQuestoes} acertos'),

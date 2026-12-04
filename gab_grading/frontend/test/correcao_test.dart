@@ -82,13 +82,21 @@ class ApiDeMentira {
     final marcadas = respostas['$simuladoId-$alunoId'] ?? {};
     var acertos = 0;
     final porComponente = <String, List<int>>{}; // componente -> [acertos, total]
+    final porQuestao = <Map<String, dynamic>>[];
     for (final q in questoes) {
       final contadores = porComponente.putIfAbsent(q['componente_curricular'], () => [0, 0]);
       contadores[1]++;
-      if (marcadas[q['numero_questao']] == q['alternativa_correta']) {
+      final acertou = marcadas[q['numero_questao']] == q['alternativa_correta'];
+      if (acertou) {
         contadores[0]++;
         acertos++;
       }
+      porQuestao.add({
+        'numero_questao': q['numero_questao'],
+        'correta': q['alternativa_correta'],
+        'marcada': marcadas[q['numero_questao']],
+        'acertou': acertou,
+      });
     }
     final total = questoes.length;
     return {
@@ -100,6 +108,7 @@ class ApiDeMentira {
       'acertos_por_componente': [
         for (final e in porComponente.entries) {'componente': e.key, 'acertos': e.value[0], 'total': e.value[1]},
       ],
+      'questoes': porQuestao,
     };
   }
 
@@ -543,9 +552,7 @@ void main() {
     await marcar(tester, 1, 'A');
     await tocarNoBotao(tester, 'Salvar e corrigir');
 
-    // volta do resultado e das respostas para a correção
-    await tester.pageBack();
-    await tester.pumpAndSettle();
+    // volta das respostas para a correção
     await tester.pageBack();
     await tester.pumpAndSettle();
 
@@ -579,6 +586,11 @@ void main() {
 
     expect(api.lancamentos, 1);
     expect(api.respostas['1-1'], {1: 'A', 2: 'E', 3: 'C'});
+    // A tela continua aberta, com o resumo; os acertos por componente ficam no resultado.
+    expect(find.byType(RespostasScreen), findsOneWidget);
+    expect(find.text('Nota 6,67 · 2 de 3 acertos'), findsOneWidget);
+    await tester.tap(find.text('Ver por componente'));
+    await tester.pumpAndSettle();
     expect(find.byType(ResultadoScreen), findsOneWidget);
     expect(find.text('Resultado de Bruno'), findsOneWidget);
     expect(find.text('6,67'), findsOneWidget);
@@ -605,8 +617,7 @@ void main() {
     await marcar(tester, 3, 'C'); // troca a 3: de E para C
     await tocarNoBotao(tester, 'Salvar e corrigir');
 
-    expect(find.text('10,00'), findsOneWidget);
-    expect(find.text('3 de 3 acertos'), findsOneWidget);
+    expect(find.text('Nota 10,00 · 3 de 3 acertos'), findsOneWidget);
   });
 
   testWidgets('tocar na letra marcada desmarca: a questão fica em branco e conta como erro', (tester) async {
@@ -620,7 +631,39 @@ void main() {
     await tocarNoBotao(tester, 'Salvar e corrigir');
 
     expect(api.respostas['1-1'], {1: 'A', 3: 'C'});
-    expect(find.text('6,67'), findsOneWidget);
+    expect(find.text('Nota 6,67 · 2 de 3 acertos'), findsOneWidget);
+  });
+
+  testWidgets('o aluno já corrigido abre pintado: verde no acerto, vermelho no erro, a certa contornada', (tester) async {
+    // A 1 certa, a 2 errada (marcou E, a certa é B), a 3 em branco (a certa é C).
+    final api = ApiDeMentira(marcadasDoBruno: {1: 'A', 2: 'E'});
+    await abrirODetalheDoSimulado(tester, api);
+    await tocar(tester, 'Corrigir alunos');
+    await escolherATurma(tester, '3o A');
+    await tocar(tester, 'Bruno');
+
+    Color? fundo(int q) => tester
+        .widget<Card>(find.ancestor(of: find.text(q == 3 ? 'Questão 3 · PORTUGUÊS' : 'Questão $q · MATEMÁTICA'), matching: find.byType(Card)))
+        .color;
+    bool contornada(int q, String letra) =>
+        tester.widget<ChoiceChip>(find.byKey(ValueKey('q$q-$letra'))).side != null;
+
+    expect(fundo(1), const Color(0xFFE3F3EA)); // acertou
+    expect(fundo(2), const Color(0xFFFDECEA)); // errou
+    expect(fundo(3), const Color(0xFFFDECEA)); // em branco também é erro
+    expect(find.byIcon(Icons.check_circle), findsOneWidget);
+    expect(find.byIcon(Icons.cancel), findsNWidgets(2));
+    expect(contornada(2, 'B'), isTrue); // a certa da questão errada
+    expect(contornada(3, 'C'), isTrue);
+    expect(contornada(1, 'A'), isFalse); // na certa, nada contornado
+    expect(find.text('Nota 3,33 · 1 de 3 acertos'), findsOneWidget);
+
+    // Mexer na 2 tira a cor dela, até salvar de novo.
+    await marcar(tester, 2, 'B');
+    expect(fundo(2), isNull);
+    await tocarNoBotao(tester, 'Salvar e corrigir');
+    expect(fundo(2), const Color(0xFFE3F3EA));
+    expect(find.text('Nota 6,67 · 2 de 3 acertos'), findsOneWidget);
   });
 
   testWidgets('salvar sem marcar nada é recusado no app, sem pedido', (tester) async {
