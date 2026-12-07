@@ -16,6 +16,12 @@ class QuestaoRepository {
     return [for (final item in itens) Questao.fromJson(item)];
   }
 
+  // Pergunta antes de criar: o número e o componente da próxima questão.
+  Future<ProximaQuestao> proxima(String token, int simuladoId) async {
+    final item = await api.pedir('GET', '/simulados/$simuladoId/questoes/proxima', token);
+    return ProximaQuestao.fromJson(item);
+  }
+
   // O número da questão não vai: quem o atribui é a API, em sequência (RN-12).
   // O componente null vai como null: a API o herda da divisão do simulado.
   Future<Questao> criar(
