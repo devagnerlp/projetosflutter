@@ -5,7 +5,7 @@ from ..database import get_db
 from ..seguranca import get_current_user
 from ..usuarios.models import Usuario
 from . import service
-from .schemas import QuestaoAtualizar, QuestaoCriar, QuestaoPublica
+from .schemas import ProximaQuestao, QuestaoAtualizar, QuestaoCriar, QuestaoPublica
 
 # A porta continua no router: nenhuma rota roda sem token. simulado_id vem
 # do caminho -- Questão nunca existe fora de um simulado (RN11). O {simulado_id}
@@ -34,6 +34,17 @@ def criar(
     db: Session = Depends(get_db),
 ):
     return service.criar(db, usuario, simulado_id, dados.model_dump())
+
+
+# Fica antes de /{questao_id}: o FastAPI testa as rotas na ordem, e "proxima"
+# seria lida como um questao_id (e recusada, por nao ser numero).
+@router.get("/proxima", response_model=ProximaQuestao)
+def proxima(
+    simulado_id: int,
+    usuario: Usuario = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    return service.proxima(db, usuario, simulado_id)
 
 
 @router.get("/{questao_id}", response_model=QuestaoPublica)

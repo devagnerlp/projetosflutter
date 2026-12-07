@@ -26,3 +26,18 @@ class Questao {
     );
   }
 }
+
+// A questão que ainda vai nascer: o número que a API vai dar a ela (RN-12) e o
+// componente que ela herda pela divisão do simulado (RN-25). O componente null
+// quer dizer que a divisão não responde, e o professor escolhe.
+class ProximaQuestao {
+  ProximaQuestao({required this.numero, this.componente});
+
+  final int numero;
+  final String? componente;
+
+  // {"numero_questao": 11, "componente_curricular": "FÍSICA"}
+  factory ProximaQuestao.fromJson(Map<String, dynamic> json) {
+    return ProximaQuestao(numero: json['numero_questao'], componente: json['componente_curricular']);
+  }
+}

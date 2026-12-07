@@ -14,6 +14,9 @@ class QuestaoService {
 
   Future<List<Questao>> listar(int simuladoId) => traduzir(() => repositorio.listar(_token, simuladoId));
 
+  // O que a questão nova vai ser, para o formulário mostrar antes de salvar.
+  Future<ProximaQuestao> proxima(int simuladoId) => traduzir(() => repositorio.proxima(_token, simuladoId));
+
   // componente null: a questão herda o componente pela divisão do simulado
   // (RN-25). Se o simulado não souber responder, a API recusa com a frase.
   Future<Questao> criar(int simuladoId, String alternativa, String? componente, String conteudo) {

@@ -35,7 +35,12 @@ import 'telas_test.dart' show doisSimulados, sessaoDeMentira;
 // listas MUDAM quando o app cria, edita, exclui ou lança respostas, e a correção
 // é calculada como a de verdade (acertos ÷ total × 10). Cada teste monta a sua.
 class ApiDeMentira {
-  ApiDeMentira({bool comQuestoes = true, bool comTurma = true, Map<int, String>? marcadasDoBruno}) {
+  ApiDeMentira({
+    bool comQuestoes = true,
+    bool comTurma = true,
+    Map<int, String>? marcadasDoBruno,
+    this.componenteDaDivisao,
+  }) {
     if (comQuestoes) {
       // O gabarito do simulado 1: 1=A e 2=B de Matemática, 3=C de Português.
       questoes.addAll([
@@ -57,6 +62,9 @@ class ApiDeMentira {
   }
 
   final questoes = <Map<String, dynamic>>[];
+  // O componente que a divisão do simulado dá às questões novas (como uma área
+  // única); null é o simulado sem divisão, em que o professor escolhe.
+  final String? componenteDaDivisao;
   final turmas = <Map<String, dynamic>>[];
   final alunos = <Map<String, dynamic>>[];
   final respostas = <String, Map<int, String>>{}; // 'simulado-aluno' -> {questão: letra}
@@ -141,14 +149,17 @@ class ApiDeMentira {
         // /simulados/{id}/questoes[/{qid}]
         if (partes.first == 'simulados' && partes.length >= 3 && partes[2] == 'questoes') {
           if (partes.length == 3 && metodo == 'GET') return _json(questoes);
+          if (partes.length == 4 && partes[3] == 'proxima') {
+            return _json({'numero_questao': proximaQuestao, 'componente_curricular': componenteDaDivisao});
+          }
           if (partes.length == 3 && metodo == 'POST') {
-            // Sem componente, a API de verdade herda pela divisão do simulado
-            // (RN-25); a de mentira faz de conta que o simulado é todo de Matemática.
-            final nova = _questao(
-              proximaQuestao,
-              corpo!['alternativa_correta'],
-              corpo['componente_curricular'] ?? 'MATEMÁTICA',
-            );
+            // Sem componente, a questão herda o da divisão (RN-25); sem divisão,
+            // a API recusa, como a de verdade.
+            final componente = corpo!['componente_curricular'] ?? componenteDaDivisao;
+            if (componente == null) {
+              return _recusa('componente_curricular', 'informe o componente curricular');
+            }
+            final nova = _questao(proximaQuestao, corpo['alternativa_correta'], componente);
             nova['id'] = proximaQuestao;
             nova['numero_questao'] = proximaQuestao++;
             nova['conteudo'] = corpo['conteudo'];
@@ -379,19 +390,38 @@ void main() {
     expect(api.ultimoCorpo, {'alternativa_correta': 'E', 'componente_curricular': 'MATEMÁTICA', 'conteudo': null});
   });
 
-  testWidgets('a questão nova com "Herdar" sai sem o componente, e a API decide', (tester) async {
-    final api = ApiDeMentira();
+  testWidgets('sem divisão, a questão nova mostra o número e pede o componente', (tester) async {
+    await abrirODetalheDoSimulado(tester, ApiDeMentira());
+    await tocar(tester, 'Questões e gabarito');
+
+    await tester.tap(find.byIcon(Icons.add));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Nova questão 4'), findsOneWidget);
+    expect(find.widgetWithText(DropdownButtonFormField<String>, 'Componente curricular'), findsOneWidget);
+    expect(find.text('Pela divisão do simulado'), findsNothing);
+  });
+
+  testWidgets('com divisão, o componente da questão nova vem pronto, sem escolha', (tester) async {
+    final api = ApiDeMentira(componenteDaDivisao: 'FÍSICA');
     await abrirODetalheDoSimulado(tester, api);
     await tocar(tester, 'Questões e gabarito');
 
     await tester.tap(find.byIcon(Icons.add));
     await tester.pumpAndSettle();
-    await escolher(tester, 'Componente curricular', 'Herdar da divisão do simulado');
+
+    expect(find.text('Nova questão 4'), findsOneWidget);
+    expect(find.text('FÍSICA'), findsOneWidget);
+    expect(find.text('Pela divisão do simulado'), findsOneWidget);
+    expect(find.widgetWithText(DropdownButtonFormField<String>, 'Componente curricular'), findsNothing);
+
     await escolher(tester, 'Alternativa certa', 'B');
     await tocarNoBotao(tester, 'Salvar');
 
+    // o componente vai como null: quem decide é a API, pela divisão
     expect(find.byType(QuestoesScreen), findsOneWidget);
     expect(api.ultimoCorpo, {'alternativa_correta': 'B', 'componente_curricular': null, 'conteudo': null});
+    expect(find.text('FÍSICA'), findsOneWidget);
   });
 
   testWidgets('a questão sem as duas escolhas é recusada no app, com as frases', (tester) async {
