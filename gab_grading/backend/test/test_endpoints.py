@@ -160,6 +160,23 @@ def test_a_questao_sem_componente_herda_o_da_faixa_e_fora_dela_e_recusada(client
     assert fora.status_code == 422
 
 
+def test_a_proxima_questao_mostra_o_numero_e_o_componente_herdado(cliente):
+    ana = entrar(cliente, "ana@exemplo.com")
+    simulado = criar_simulado(cliente, ana, {
+        **ENEM, "primeira_questao": 136, "tipo_divisao": "faixa",
+        "dados_divisao": {"faixas": [{"componente": "MATEMÁTICA", "inicio": 136, "fim": 136}]},
+    })
+    endereco = f"/simulados/{simulado['id']}/questoes/"
+
+    antes = cliente.get(endereco + "proxima", headers=ana)
+    cliente.post(endereco, json={"alternativa_correta": "A"}, headers=ana)
+    depois = cliente.get(endereco + "proxima", headers=ana)
+
+    assert antes.status_code == 200
+    assert antes.json() == {"numero_questao": 136, "componente_curricular": "MATEMÁTICA"}
+    assert depois.json() == {"numero_questao": 137, "componente_curricular": None}
+
+
 # --- a correcao, pela fachada ---------------------------------------------------
 
 def test_lancar_as_respostas_e_corrigir(cliente):

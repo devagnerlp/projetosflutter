@@ -168,6 +168,61 @@ def test_simulado_sem_divisao_exige_o_componente(db):
         service.criar(db, ana, simulado.id, sem_componente())
 
 
+# --- a proxima questao: o que o formulario mostra antes de salvar ------------
+
+def test_a_proxima_questao_traz_o_componente_da_faixa(db):
+    ana = criar_usuario(db, "ana@x.com")
+    simulado = simulado_com_faixa(db, ana)
+    service.criar(db, ana, simulado.id, sem_componente())   # 1
+
+    # a 2 e' a ultima da faixa: o limite, ainda dentro
+    assert service.proxima(db, ana, simulado.id) == {
+        "numero_questao": 2, "componente_curricular": Disciplina.MATEMATICA,
+    }
+
+
+def test_a_proxima_questao_fora_das_faixas_vem_sem_componente(db):
+    ana = criar_usuario(db, "ana@x.com")
+    simulado = simulado_com_faixa(db, ana)
+    service.criar(db, ana, simulado.id, sem_componente())   # 1
+    service.criar(db, ana, simulado.id, sem_componente())   # 2
+
+    # a 3 e' a primeira depois do fim da faixa: o professor escolhe
+    assert service.proxima(db, ana, simulado.id) == {
+        "numero_questao": 3, "componente_curricular": None,
+    }
+
+
+def test_a_proxima_questao_da_area_unica(db):
+    ana = criar_usuario(db, "ana@x.com")
+    simulado = simulados_service.criar(db, {
+        "identificacao": "Recuperacao", "data_aplicacao": date(2026, 12, 1), "usuario_id": ana.id,
+        "tipo_divisao": "unica", "dados_divisao": {"componente": "FÍSICA"},
+    })
+
+    assert service.proxima(db, ana, simulado.id) == {
+        "numero_questao": 1, "componente_curricular": Disciplina.FISICA,
+    }
+
+
+def test_a_proxima_questao_sem_divisao_vem_sem_componente(db):
+    ana = criar_usuario(db, "ana@x.com")
+    simulado = criar_simulado(db, ana)
+
+    assert service.proxima(db, ana, simulado.id) == {
+        "numero_questao": 1, "componente_curricular": None,
+    }
+
+
+def test_a_proxima_questao_do_simulado_de_outra_pessoa_e_recusada(db):
+    ana = criar_usuario(db, "ana@x.com")
+    bia = criar_usuario(db, "bia@x.com")
+    simulado = criar_simulado(db, ana)
+
+    with pytest.raises(QuestaoNaoEncontrada):
+        service.proxima(db, bia, simulado.id)
+
+
 # --- RN-12: a numeracao comeca no numero da primeira questao do simulado ----
 
 def test_a_numeracao_comeca_na_primeira_questao_do_simulado(db):

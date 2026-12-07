@@ -37,6 +37,12 @@ class QuestaoPublica(BaseModel):      # SAI na resposta
     simulado_id: int
 
 
+class ProximaQuestao(BaseModel):      # SAI: a questao que ainda vai nascer
+    numero_questao: int
+    # None: a divisao do simulado nao responde, e o componente e' escolhido.
+    componente_curricular: Disciplina | None
+
+
 class QuestaoAtualizar(BaseModel):    # ENTRA na edição, tudo opcional
     alternativa_correta: AlternativaCorreta | None = None
     componente_curricular: Disciplina | None = None
