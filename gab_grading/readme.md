@@ -276,16 +276,32 @@ Três cheiros achados com as seis perguntas do encontro e arrumados em um commit
 
 ## 🚀 Como Rodar o Projeto
 
-Para configurar e iniciar a API do GabGrading, siga os passos abaixo:
+O projeto tem duas partes, e cada uma roda num terminal: a **API** (pasta `gab_grading/backend`) e o **app Flutter** (pasta `gab_grading/frontend`). Suba a API primeiro.
+
+### O que instalar antes
+
+*   **Git**, para clonar o repositório.
+*   **Python 3.13** (o `pyproject.toml` exige `>=3.13`).
+*   **Poetry**, que instala as dependências da API.
+*   **Flutter SDK** (com o Dart), e o **Google Chrome** para abrir o app.
+
+```bash
+git clone https://github.com/devagnerlp/projetosflutter.git
+cd projetosflutter/gab_grading
+```
+
+### A API (terminal 1)
 
 1.  **Instalar as dependências:**
-    Certifique-se de ter o Poetry instalado. Na raiz do projeto, execute:
+    Entre na pasta da API, onde está o `pyproject.toml`, e execute:
     ```bash
+    cd backend
     poetry install
     ```
+    Se o Poetry não achar o Python 3.13 sozinho, indique-o com `poetry env use 3.13` (ou o caminho do executável) e rode o `poetry install` de novo.
 
 2.  **Configurar as variáveis de ambiente:**
-    Crie um arquivo chamado `.env` na raiz do projeto (ao lado do `pyproject.toml`). Este arquivo **não** deve ser enviado para o Git, pois contém informações sensíveis. Preencha-o com as seguintes variáveis, adaptando os valores conforme necessário:
+    Crie um arquivo chamado `.env` dentro de `gab_grading/backend` (ao lado do `pyproject.toml`). Este arquivo **não** deve ser enviado para o Git, pois contém informações sensíveis. Preencha-o com as seguintes variáveis, adaptando os valores conforme necessário:
     ```
     DATABASE_URL=sqlite:///./gabgrading.db
     SECRET_KEY=sua_chave_secreta_aqui
@@ -308,6 +324,24 @@ Para configurar e iniciar a API do GabGrading, siga os passos abaixo:
 
 5.  **Acessar a documentação interativa:**
     Abra seu navegador e vá para `http://127.0.0.1:8000/docs` para explorar os endpoints da API e realizar testes.
+
+### O app Flutter (terminal 2)
+
+Com a API rodando, abra outro terminal na pasta `gab_grading` e execute:
+
+1.  **Baixar os pacotes do app:**
+    ```bash
+    cd frontend
+    flutter pub get
+    ```
+
+2.  **Abrir o app no Chrome, apontando para a API:**
+    ```bash
+    flutter run -d chrome --dart-define=API_URL=http://127.0.0.1:8000
+    ```
+    O `--dart-define=API_URL=...` diz ao app onde está a API (o valor é lido em `lib/repositories/usuario_repository.dart`). Sem ele, o app já usa `http://127.0.0.1:8000`; troque o endereço se a API estiver em outro lugar, como na nuvem (veja "Como Colocar no Ar").
+
+3.  **Entrar:** na tela de login, toque em **Criar uma conta**, cadastre um usuário e entre. Daí em diante, siga o fluxo descrito em "O fluxo completo pelo app".
 
 ---
 
